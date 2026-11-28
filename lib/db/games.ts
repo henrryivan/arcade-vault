@@ -1,5 +1,5 @@
 // Capa de datos de juegos. Solo corre en servidor.
-// Catálogo híbrido (SPEC 06): primero los juegos de Supabase, después los mock
+// Catálogo híbrido (SPEC 06, etapa 1): primero los juegos de Supabase, después los mock
 // locales de `lib/data.ts` cuyo id no exista en Supabase.
 import { cacheTag } from "next/cache";
 import {
@@ -95,4 +95,14 @@ export async function getGame(id: string): Promise<Game | undefined> {
 export async function getGameIds(): Promise<string[]> {
 	const games = await getAllGames();
 	return games.map((g) => g.id);
+}
+
+/** Ids de los juegos que viven en Supabase (con ranking real); el resto son mock. */
+export async function getRemoteGameIds(): Promise<string[]> {
+	try {
+		const remote = await fetchSupabaseGames();
+		return remote.map((g) => g.id);
+	} catch {
+		return [];
+	}
 }

@@ -1,12 +1,14 @@
 import type { ScoreRow } from "@/lib/data";
+import { EmptyScores } from "./empty-scores";
 
 export function Leaderboard({ scores }: { scores: ScoreRow[] }) {
   return (
     <div className="leaderboard">
       <h3>MEJORES PUNTUACIONES</h3>
+      {scores.length === 0 && <EmptyScores />}
       {scores.map((r, i) => (
         <div
-          key={r.name}
+          key={r.name + i}
           className={
             "lb-row" + (i === 0 ? " top1" : i === 1 ? " top2" : i === 2 ? " top3" : "")
           }
