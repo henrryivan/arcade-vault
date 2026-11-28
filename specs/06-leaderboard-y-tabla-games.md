@@ -1,6 +1,6 @@
 # SPEC 06 — Tabla `games` y leaderboard real en Supabase
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 04, SPEC 05
 > **Date:** 2026-11-27
 > **Objective:** Crear en Supabase las tablas `games` (solo con `asteroids`) y `scores`, guardar las puntuaciones reales de Asteroides con un nombre de 3 a 20 caracteres mediante una Server Action, y mostrar el leaderboard real en el detalle del juego, en `/salon` y en el Home, con el catálogo leyendo de Supabase en modo híbrido mientras los 8 juegos mock sigan existiendo.
