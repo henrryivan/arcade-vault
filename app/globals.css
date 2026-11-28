@@ -1339,6 +1339,41 @@ a {
 	border-color: var(--cyan);
 	box-shadow: 0 0 10px rgba(0, 245, 255, 0.35);
 }
+.modal .input-row input.initials {
+	flex: 0 0 7em; /* ancho de 3 iniciales con su espaciado */
+	min-width: 0; /* un input trae min-width:auto = su ancho intrínseco y anularía el flex-basis */
+	font-family: var(--pixel);
+	font-size: 18px;
+	letter-spacing: 0.4em;
+	text-indent: 0.4em;
+	text-align: center;
+	color: var(--cyan);
+	text-shadow: 0 0 8px rgba(0, 245, 255, 0.5);
+}
+/* Fila de iniciales (Asteroides): entrada de 3 caracteres + botón, centrados */
+.modal .input-row:has(input.initials) {
+	justify-content: center;
+}
+.modal .input-row input.initials::placeholder {
+	color: var(--ink-faint);
+	text-shadow: none;
+}
+.modal .input-row input[aria-invalid="true"] {
+	border-color: var(--magenta);
+	box-shadow: 0 0 10px rgba(255, 0, 110, 0.35);
+}
+.modal .input-row input:disabled {
+	opacity: 0.6;
+}
+.modal .save-error {
+	margin: 0 0 12px;
+	font-family: var(--mono);
+	font-size: 12px;
+	letter-spacing: 0.06em;
+	line-height: 1.5;
+	color: var(--magenta);
+	text-shadow: 0 0 8px rgba(255, 0, 110, 0.45);
+}
 .modal .actions {
 	display: flex;
 	gap: 10px;
@@ -1722,6 +1757,12 @@ a {
 	.modal .input-row input {
 		flex-basis: 100%;
 		min-width: 0;
+	}
+	.modal .input-row input.initials {
+		flex-basis: 100%;
+	}
+	.modal .input-row input.initials ~ .btn {
+		flex-basis: 100%;
 	}
 }
 
