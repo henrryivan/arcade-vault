@@ -67,7 +67,7 @@ npx supabase db push --remote             # aplicarlas
 ```
 
 - `games` guarda los juegos con motor real (hoy solo `asteroids`); los demás siguen en `lib/data.ts` hasta que se porten. `scores` guarda las puntuaciones y la vista `game_stats` deriva `best` y `plays`.
-- La lectura es pública (RLS). **No hay escritura directa**: las puntuaciones se guardan solo con la función `submit_score`, que valida el juego, las iniciales (3 caracteres A-Z/0-9) y el rango `0..games.max_score`. La app la llama desde la Server Action `submitScoreAction` (`lib/actions/scores.ts`).
+- La lectura es pública (RLS). **No hay escritura directa**: las puntuaciones se guardan solo con la función `submit_score`, que valida el juego, el nombre del jugador (3 a 20 caracteres: A-Z, 0-9, espacio, `_` y `-`) y el rango `0..games.max_score`. La app la llama desde la Server Action `submitScoreAction` (`lib/actions/scores.ts`).
 - Las lecturas se cachean con tags (`games`, `scores`, `scores:<gameId>`) y la Server Action los invalida tras guardar.
 - El score lo calcula el cliente, así que es falsificable; el anti-trampas queda para un spec posterior.
 

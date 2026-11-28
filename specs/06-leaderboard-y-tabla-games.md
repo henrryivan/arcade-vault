@@ -3,7 +3,7 @@
 > **Status:** Aprobado
 > **Depends on:** SPEC 04, SPEC 05
 > **Date:** 2026-11-27
-> **Objective:** Crear en Supabase las tablas `games` (solo con `asteroids`) y `scores`, guardar las puntuaciones reales de Asteroides con iniciales mediante una Server Action, y mostrar el leaderboard real en el detalle del juego, en `/salon` y en el Home, con el catálogo leyendo de Supabase en modo híbrido mientras los 8 juegos mock sigan existiendo.
+> **Objective:** Crear en Supabase las tablas `games` (solo con `asteroids`) y `scores`, guardar las puntuaciones reales de Asteroides con un nombre de 3 a 20 caracteres mediante una Server Action, y mostrar el leaderboard real en el detalle del juego, en `/salon` y en el Home, con el catálogo leyendo de Supabase en modo híbrido mientras los 8 juegos mock sigan existiendo.
 
 ## Por qué existe este spec
 
@@ -29,7 +29,7 @@ Por regla de `CLAUDE.md`, cualquier UI nueva (estado vacío del ranking, ajustes
 - Se **elimina `asteroids` de `GAMES`** en `lib/data.ts`; su fuente de verdad pasa a ser la tabla `games`.
 - Leaderboard real (Top 10 por juego) en `/juegos/asteroids` y en la pestaña de Asteroides de `/salon`, con estado vacío.
 - Home: "Puntuaciones recientes" y "Top de hoy" leen de `scores` con estado vacío cuando no hay datos.
-- `GamePlayer`: para `asteroids`, "GUARDAR PUNTUACIÓN" invoca la Server Action con las iniciales y la puntuación final del motor, con estados de cargando, éxito y error.
+- `GamePlayer`: para `asteroids`, "GUARDAR PUNTUACIÓN" invoca la Server Action con el nombre del jugador (3 a 20 caracteres) y la puntuación final del motor, con estados de cargando, éxito y error.
 - Revalidación de las lecturas cacheadas tras guardar una puntuación.
 
 | Elemento                                                                                       | Cambio                                                                                                     |
@@ -45,7 +45,7 @@ Por regla de `CLAUDE.md`, cualquier UI nueva (estado vacío del ranking, ajustes
 
 **Fuera de alcance (para specs futuros):**
 
-- Auth real, perfiles y vincular puntuaciones a usuarios (el jugador es anónimo con iniciales).
+- Auth real, perfiles y vincular puntuaciones a usuarios (el jugador es anónimo y se identifica solo con un nombre).
 - Anti-trampas reales (verificación del score en servidor, replays, firma). Solo validación básica de rango y formato.
 - Rate limiting o captcha en el guardado.
 - Filtros de periodo (Hoy/Semana/Siempre) y "mejor por jugador".
@@ -75,7 +75,7 @@ create table public.games (
 create table public.scores (
   id         uuid primary key default gen_random_uuid(),
   game_id    text not null references public.games(id) on delete cascade,
-  initials   text not null check (initials ~ '^[A-Z0-9]{3}$'),
+  initials   text not null check (initials ~ '^(?=.{3,20}$)[A-Z0-9_-]+( [A-Z0-9_-]+)*$'), -- nombre de 3 a 20 caracteres (ver revisión)
   score      integer not null check (score >= 0),
   created_at timestamptz not null default now()
 );
@@ -90,8 +90,9 @@ create view public.game_stats with (security_invoker = true) as
 ```
 
 - **RLS:** activada en `games` y `scores`. Políticas `select` para `anon` y `authenticated`; **ninguna** política de `insert`/`update`/`delete`. Un `insert` directo con la clave publishable debe fallar.
-- **Escritura:** única vía `public.submit_score(p_game_id text, p_initials text, p_score integer)`, `security definer`, con `search_path` fijo. Rechaza (excepción) si el juego no existe, si `p_initials` no cumple `^[A-Z0-9]{3}$` o si `p_score` no está entre 0 y `games.max_score`. Devuelve el `id` insertado. `execute` revocado a `public` y concedido a `anon` y `authenticated`.
+- **Escritura:** única vía `public.submit_score(p_game_id text, p_initials text, p_score integer)`, `security definer`, con `search_path` fijo. Rechaza (excepción) si el juego no existe, si `p_initials` no cumple `^(?=.{3,20}$)[A-Z0-9_-]+( [A-Z0-9_-]+)*$` (nombre de 3 a 20 caracteres: A-Z, 0-9, `_`, `-` y espacios simples entre palabras) o si `p_score` no está entre 0 y `games.max_score`. Devuelve el `id` insertado. `execute` revocado a `public` y concedido a `anon` y `authenticated`.
 - **Seed (`asteroids`):** mismos textos que SPEC 05 (`title: 'ASTEROIDES'`, `cat: 'SHOOTER'`, `cover: 'cover-asteroides'`, `color: 'cyan'`), `max_score` a fijar al implementar tras revisar la puntuación realista máxima del motor (propuesta inicial: `1000000`), `sort_order: 0`.
+- **Revisión (2026-11-28): nombre de 3 a 20 caracteres.** La migración inicial definía `initials` como exactamente 3 caracteres `A-Z0-9`. Una segunda migración, `supabase/migrations/20261128180000_scores_player_name.sql`, reemplaza el CHECK `scores_initials_check` y la función `submit_score` por la regla del bloque SQL de arriba (la columna y el parámetro conservan su nombre). La regla nueva incluye todo lo que aceptaba la anterior.
 - `best` y `plays` del tipo `Game` dejan de ser columnas: se derivan de `game_stats` (0 si no hay filas). `plays` = **puntuaciones guardadas**, no partidas iniciadas.
 
 Tipos de la capa de datos (`lib/db/`), compatibles con el `Game` actual para no tocar `GameCard`:
@@ -120,20 +121,20 @@ Convenciones:
 - Tras guardar con éxito, la Server Action invalida los tags de `scores` (`updateTag`/`revalidateTag`, según indique la guía de la versión instalada).
 - Catálogo híbrido: `getAllGames()` devuelve los juegos de Supabase (por `sort_order`) seguidos de los de `GAMES` local cuyo `id` no esté en Supabase. Si Supabase falla, devuelve solo los locales y registra el error en servidor (la app no se rompe).
 - Los juegos mock se distinguen por no existir en `games`; para ellos `/juegos/[id]` sigue usando `seededScores`.
-- Las iniciales se normalizan a mayúsculas antes de validar. El motor sigue sin saber nada de Supabase.
+- El nombre se normaliza antes de validar: `trim`, espacios repetidos colapsados a uno y mayúsculas. La columna y el parámetro conservan el nombre `initials` / `p_initials` aunque ahora guardan un nombre de 3 a 20 caracteres. El motor sigue sin saber nada de Supabase.
 - No se añade ninguna clave `secret`/`service_role` al proyecto (regla del SPEC 04).
 
 ## Plan de implementación
 
 Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de `"use cache"`, `cacheTag`/`updateTag`/`revalidateTag`, Server Actions y `generateStaticParams` con `cacheComponents`, como exige `AGENTS.md`. Consultar la guía vigente de Supabase (RLS, funciones `security definer`) con el MCP `search_docs`.
 
-1. Escribir la migración en `supabase/migrations/` (tablas, índices, vista, RLS, función `submit_score`, seed `asteroids`) y aplicarla al proyecto `lwalpcmwgkfrsrdavqix` (CLI `supabase db push`). Verificar con `list_tables`, `get_advisors` (seguridad y rendimiento sin avisos nuevos) y con SQL que: `select` sobre `games` devuelve 1 fila, `insert` directo en `scores` como `anon` falla y `submit_score` acepta una puntuación válida y rechaza iniciales o score inválidos. Borrar las filas de prueba.
+1. Escribir la migración en `supabase/migrations/` (tablas, índices, vista, RLS, función `submit_score`, seed `asteroids`) y aplicarla al proyecto `lwalpcmwgkfrsrdavqix` (CLI `supabase db push`). Verificar con `list_tables`, `get_advisors` (seguridad y rendimiento sin avisos nuevos) y con SQL que: `select` sobre `games` devuelve 1 fila, `insert` directo en `scores` como `anon` falla y `submit_score` acepta una puntuación válida y rechaza nombre o score inválidos. Borrar las filas de prueba.
 2. Regenerar `lib/supabase/database.types.ts` (MCP `generate_typescript_types`). Verificar con `npx tsc --noEmit`.
 3. Crear `lib/db/games.ts` (`getAllGames`, `getGame(id)`, `getGameIds`) con el patrón híbrido y `best`/`plays` desde `game_stats`, y quitar `asteroids` de `GAMES` en `lib/data.ts`. Verificar con `npx tsc --noEmit`.
 4. Migrar las páginas y componentes del catálogo a la capa de datos: `app/juegos/page.tsx`→`Library`, `app/page.tsx`→`Home` (6 primeros del catálogo híbrido), `app/juegos/[id]/page.tsx`, `app/juegos/[id]/jugar/page.tsx` (con `generateStaticParams` desde `getGameIds`) y `app/salon/page.tsx`→`HallOfFame`, pasando los juegos por props. Verificar que `/juegos` sigue listando 9 juegos, que `/juegos/asteroids`, `/juegos/asteroids/jugar` y `/juegos/rocas` cargan, y que `/juegos/inexistente` devuelve 404.
 5. Crear `lib/db/scores.ts` (`getTopScores(gameId, limit)`, `getRecentScores(limit)`, `getTopToday(limit)`) y usarlas: Top 10 en `/juegos/asteroids`, pestaña de Asteroides en `/salon` (Top 12 → Top 10 para este juego) y bloques del Home. Con `/frontend-design`, añadir el estado vacío ("SIN PUNTUACIONES — SÉ EL PRIMERO") al leaderboard y a los bloques del Home. Los juegos mock siguen con `seededScores`. Verificar con la tabla vacía y con filas de prueba insertadas vía SQL (borrarlas después).
 6. Crear `lib/actions/scores.ts` con `submitScoreAction(gameId, initials, score)`: valida en servidor (formato y tipo), llama al RPC `submit_score` con el cliente de servidor, invalida los tags y devuelve `{ ok: true }` o `{ ok: false, error }` sin filtrar mensajes internos. Verificar con `npx tsc --noEmit` y `npm run lint`.
-7. Integrar en `components/game-player.tsx`: para `asteroids`, "GUARDAR PUNTUACIÓN" valida las iniciales en cliente (3 caracteres A-Z/0-9, mayúsculas), llama a la Server Action con la puntuación final, deshabilita el botón mientras guarda, muestra el toast de éxito solo si `ok` y un mensaje de error con reintento si falla. Evitar doble envío. Los juegos mock mantienen el toast visual. Con `/frontend-design`, ajustar el modal (estado cargando y error, 390 px).
+7. Integrar en `components/game-player.tsx`: para `asteroids`, "GUARDAR PUNTUACIÓN" valida el nombre en cliente (3 a 20 caracteres: A-Z, 0-9, espacio, `_` o `-`, en mayúsculas), llama a la Server Action con la puntuación final, deshabilita el botón mientras guarda, muestra el toast de éxito solo si `ok` y un mensaje de error con reintento si falla. Evitar doble envío. Los juegos mock mantienen el toast visual. Con `/frontend-design`, ajustar el modal (estado cargando y error, 390 px).
 8. Verificación completa de los criterios de aceptación en el navegador (jugar una partida, guardar, ver el ranking actualizado en detalle, `/salon` y Home; consola sin errores) y `npm run build`. Eliminar cualquier fila de prueba que quede y dejar `README.md` con la nota de que la migración se aplica con `supabase db push`.
 
 ## Criterios de aceptación
@@ -142,15 +143,15 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de `"u
 - [ ] Existe una migración en `supabase/migrations/` y `list_tables` muestra `games` y `scores` con RLS activada; `get_advisors` no reporta avisos de seguridad nuevos.
 - [ ] `games` contiene exactamente una fila (`asteroids`) y `asteroids` ya no está en `GAMES` de `lib/data.ts`.
 - [ ] Un `insert` directo en `scores` con la clave publishable (rol `anon`) falla; `submit_score` con datos válidos inserta una fila.
-- [ ] `submit_score` rechaza: juego inexistente, iniciales de 2 o 4 caracteres, iniciales con minúsculas o símbolos, score negativo y score mayor que `max_score`.
+- [ ] `submit_score` rechaza: juego inexistente, nombre de 2 o 21 caracteres, con minúsculas, símbolos, espacios dobles o espacios en los extremos, score negativo y score mayor que `max_score`.
 - [ ] `/juegos` lista 9 juegos (ASTEROIDES de Supabase primero, los 8 mock después) y el filtro SHOOTER incluye ASTEROIDES y ROCAS.
 - [ ] Inicio sigue mostrando 6 juegos en la sección de juegos, con ASTEROIDES entre ellos.
 - [ ] `/juegos/asteroids` y `/juegos/asteroids/jugar` cargan; `/juegos/rocas`, `/juegos/rocas/jugar` y `/juegos/inexistente` (404) se comportan como antes.
 - [ ] Con `scores` vacía, el detalle de Asteroides, la pestaña de `/salon` y los bloques del Home muestran estado vacío (sin filas falsas ni errores), y `best`/`plays` muestran 0.
-- [ ] Tras terminar una partida de Asteroides, escribir iniciales válidas y pulsar "GUARDAR PUNTUACIÓN" aparece "PUNTUACIÓN GUARDADA" solo después de que la Server Action responde `ok`, y existe una fila en `scores` con esas iniciales y la puntuación del HUD.
+- [ ] Tras terminar una partida de Asteroides, escribir un nombre válido (3 a 20 caracteres) y pulsar "GUARDAR PUNTUACIÓN" aparece "PUNTUACIÓN GUARDADA" solo después de que la Server Action responde `ok`, y existe una fila en `scores` con ese nombre y la puntuación del HUD.
 - [ ] La puntuación guardada aparece en el Top 10 de `/juegos/asteroids`, en la pestaña de Asteroides de `/salon` y en "Recientes" del Home sin reiniciar el servidor, ordenada por score descendente.
 - [ ] `plays` aumenta en 1 y `best` refleja la mejor puntuación tras guardar.
-- [ ] Iniciales inválidas en el modal muestran un error y no llaman a la Server Action; pulsar guardar dos veces seguidas inserta una sola fila.
+- [ ] Un nombre inválido en el modal muestra un error y no llama a la Server Action; pulsar guardar dos veces seguidas inserta una sola fila.
 - [ ] Si la Server Action falla (p. ej. Supabase no disponible), el modal muestra un error con opción de reintentar, no muestra el toast de éxito y no pierde la puntuación.
 - [ ] Los juegos mock siguen mostrando `seededScores` y el toast visual sin escribir en Supabase.
 - [ ] No hay ninguna clave `secret` ni `service_role` en el repositorio ni en los bundles.
@@ -166,14 +167,16 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de `"u
 - **No:** borrar ya los mock de `lib/data.ts`; dejaría el catálogo con un solo juego y rompería el diseño del Home y la biblioteca.
 - **Sí:** quitar `asteroids` de `GAMES` para que haya una sola fuente de verdad por juego.
 - **No:** duplicar `asteroids` en local y en Supabase.
-- **Sí:** jugador anónimo con iniciales, sin Auth (decisión del usuario). Auth es otro dominio y no bloquea tener un ranking.
+- **Sí:** jugador anónimo identificado por un nombre, sin Auth (decisión del usuario). Auth es otro dominio y no bloquea tener un ranking.
 - **Sí:** escritura solo vía función `submit_score` (`security definer`) llamada desde una Server Action, sin política de `insert` directa. Centraliza la validación en la base de datos y evita que el navegador inserte filas arbitrarias con la clave publishable, sin necesitar una clave `service_role` (que el SPEC 04 prohíbe).
 - **No:** política RLS de `insert` público para `anon`; cualquiera podría inundar la tabla desde la consola del navegador.
 - **No:** clave `service_role` en la app.
-- **Sí:** validación básica (formato de iniciales y rango `0..max_score` por juego). El score viene del cliente y es falsificable; esto limita el abuso, no lo elimina.
+- **Sí:** validación básica (formato del nombre y rango `0..max_score` por juego). El score viene del cliente y es falsificable; esto limita el abuso, no lo elimina.
 - **No:** anti-trampas, rate limiting ni captcha en este spec; se evalúan cuando exista Auth.
 - **Sí:** ranking Top 10 por juego con todas las entradas, orden por score descendente y desempate por fecha ascendente (decisión del usuario). Un jugador puede aparecer varias veces.
-- **No:** "mejor por iniciales" (sin Auth las iniciales no son una identidad) ni filtros de periodo.
+- **Sí:** nombre del jugador de 3 a 20 caracteres (A-Z, 0-9, espacio, `_` y `-`), en mayúsculas, sin espacios en los extremos ni dobles (decisión del usuario, 2026-11-28). Sustituye a las 3 iniciales del diseño original, para poder guardar nombres reconocibles.
+- **No:** tildes y `Ñ` en el nombre (solo A-Z), ni texto libre: limita símbolos raros y contenido ofensivo.
+- **No:** "mejor por nombre" (sin Auth el nombre no es una identidad) ni filtros de periodo.
 - **Sí:** `plays` = número de puntuaciones guardadas y `best` = máximo guardado, derivados de la vista `game_stats`. No existe contador de partidas iniciadas y añadirlo exigiría escribir en cada partida.
 - **No:** columnas `best`/`plays` almacenadas; se desincronizarían de `scores`.
 - **Sí:** el scores del Home (recientes y top de hoy) también se leen de la base de datos (decisión del usuario). "Hoy" se calcula con el día en UTC al implementar; si resulta confuso para el usuario final se ajusta en un spec posterior.

@@ -9,7 +9,12 @@ import {
 import { submitScoreAction } from "@/lib/actions/scores";
 import type { Game } from "@/lib/data";
 import type { AsteroidsSnapshot } from "@/lib/games/asteroids/types";
-import { isValidInitials, normalizeInitials } from "@/lib/scores";
+import {
+  INITIALS_MAX,
+  INITIALS_MIN,
+  isValidInitials,
+  normalizeInitials,
+} from "@/lib/scores";
 import { useSession } from "@/lib/session";
 
 export function GamePlayer({ game }: { game: Game }) {
@@ -27,7 +32,7 @@ export function GamePlayer({ game }: { game: Game }) {
   // tiene prioridad y, si no, se usa el del usuario (o INVITADO).
   const [editedName, setEditedName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // Solo Asteroides guarda de verdad: iniciales de 3 caracteres y estado del envío.
+  // Solo Asteroides guarda de verdad: nombre de 3 a 20 caracteres y estado del envío.
   const [initials, setInitials] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -91,7 +96,9 @@ export function GamePlayer({ game }: { game: Game }) {
     if (submittingRef.current) return;
     const normalized = normalizeInitials(initials);
     if (!isValidInitials(normalized)) {
-      setSaveError("ESCRIBE 3 INICIALES (A-Z O 0-9).");
+      setSaveError(
+        `USA DE ${INITIALS_MIN} A ${INITIALS_MAX} CARACTERES: A-Z, 0-9, ESPACIO, _ O -.`,
+      );
       return;
     }
     submittingRef.current = true;
@@ -103,7 +110,7 @@ export function GamePlayer({ game }: { game: Game }) {
       else
         setSaveError(
           res.error === "invalid"
-            ? "LA PUNTUACIÓN NO ES VÁLIDA. REVISA LAS INICIALES."
+            ? "LA PUNTUACIÓN NO ES VÁLIDA. REVISA EL NOMBRE."
             : "NO SE PUDO GUARDAR. PULSA REINTENTAR.",
         );
     } catch {
@@ -216,24 +223,27 @@ export function GamePlayer({ game }: { game: Game }) {
                       className="initials"
                       value={initials}
                       onChange={(e) => {
+                        // Se permite teclear espacios (sin trim), pero nunca al inicio ni dobles.
                         setInitials(
                           e.target.value
-                            .replace(/[^a-zA-Z0-9]/g, "")
+                            .replace(/[^a-zA-Z0-9 _-]/g, "")
                             .toUpperCase()
-                            .slice(0, 3),
+                            .replace(/^ +/, "")
+                            .replace(/ {2,}/g, " ")
+                            .slice(0, INITIALS_MAX),
                         );
                         setSaveError(null);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") saveScore();
                       }}
-                      placeholder="AAA"
-                      maxLength={3}
+                      placeholder="TU NOMBRE"
+                      maxLength={INITIALS_MAX}
                       autoComplete="off"
                       autoCapitalize="characters"
                       spellCheck={false}
                       disabled={saving}
-                      aria-label="Tus iniciales (3 caracteres)"
+                      aria-label={`Tu nombre (${INITIALS_MIN} a ${INITIALS_MAX} caracteres)`}
                       aria-invalid={saveError ? true : undefined}
                       aria-describedby={saveError ? "save-error" : undefined}
                     />

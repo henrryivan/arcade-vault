@@ -8,6 +8,7 @@ import {
 } from "@/lib/scores";
 import { createClient } from "@/lib/supabase/server";
 
+// El nombre (3-20 caracteres) se valida con las reglas compartidas de lib/scores.ts.
 // Máximo de un integer de Postgres. El tope real por juego lo aplica `submit_score` (games.max_score).
 const MAX_INT = 2_147_483_647;
 

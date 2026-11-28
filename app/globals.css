@@ -1038,6 +1038,8 @@ a {
 }
 .lb-row .pl {
 	color: var(--ink);
+	min-width: 0;
+	overflow-wrap: anywhere; /* nombres de hasta 20 caracteres */
 }
 .lb-row .sc {
 	text-align: right;
@@ -1340,19 +1342,22 @@ a {
 	box-shadow: 0 0 10px rgba(0, 245, 255, 0.35);
 }
 .modal .input-row input.initials {
-	flex: 0 0 7em; /* ancho de 3 iniciales con su espaciado */
+	flex: 1 1 100%; /* nombre de 3 a 20 caracteres: ocupa toda la fila y el botón va debajo */
 	min-width: 0; /* un input trae min-width:auto = su ancho intrínseco y anularía el flex-basis */
 	font-family: var(--pixel);
-	font-size: 18px;
-	letter-spacing: 0.4em;
-	text-indent: 0.4em;
+	font-size: 14px;
+	letter-spacing: 0.08em;
 	text-align: center;
 	color: var(--cyan);
 	text-shadow: 0 0 8px rgba(0, 245, 255, 0.5);
 }
-/* Fila de iniciales (Asteroides): entrada de 3 caracteres + botón, centrados */
+/* Fila del nombre (Asteroides): entrada de 3 a 20 caracteres y, debajo, el botón a todo el ancho */
 .modal .input-row:has(input.initials) {
+	flex-wrap: wrap;
 	justify-content: center;
+}
+.modal .input-row input.initials ~ .btn {
+	flex: 1 1 100%;
 }
 .modal .input-row input.initials::placeholder {
 	color: var(--ink-faint);
@@ -1611,6 +1616,8 @@ a {
 	font-size: 12px;
 	margin-top: 8px;
 	letter-spacing: 0.06em;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
 }
 .podium-slot .score {
 	font-family: var(--pixel);
@@ -1665,6 +1672,8 @@ a {
 }
 .hall-table .tr .pl {
 	color: var(--ink);
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .hall-table .tr .sc {
 	font-family: var(--pixel);
@@ -1759,10 +1768,8 @@ a {
 		min-width: 0;
 	}
 	.modal .input-row input.initials {
-		flex-basis: 100%;
-	}
-	.modal .input-row input.initials ~ .btn {
-		flex-basis: 100%;
+		font-size: 11px; /* 20 caracteres caben en ~260px útiles */
+		letter-spacing: 0.04em;
 	}
 }
 
@@ -2750,6 +2757,8 @@ a {
 	font-family: var(--pixel);
 	font-size: 10px;
 	letter-spacing: 0.06em;
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .tk-mid {
 	color: var(--ink-dim);
@@ -2801,6 +2810,10 @@ a {
 	font-size: 11px;
 	letter-spacing: 0.06em;
 	color: var(--ink);
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .tp-s {
 	font-family: var(--pixel);
