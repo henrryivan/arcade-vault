@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GamePlayer } from "@/components/game-player";
-import { GAMES } from "@/lib/data";
+import { getGame, getGameIds } from "@/lib/db/games";
 
-export function generateStaticParams() {
-  return GAMES.map((g) => ({ id: g.id }));
+export async function generateStaticParams() {
+  const ids = await getGameIds();
+  return ids.map((id) => ({ id }));
 }
 
-// Los 8 ids se prerenderizan; el resto (404) bloquea para devolver el código de estado 404 real.
+// Los ids del catálogo se prerenderizan; el resto (404) bloquea para devolver el código de estado 404 real.
 export const instant = false;
 
 export async function generateMetadata({
   params,
 }: PageProps<"/juegos/[id]/jugar">): Promise<Metadata> {
   const { id } = await params;
-  const game = GAMES.find((g) => g.id === id);
+  const game = await getGame(id);
   if (!game) return {};
   return { title: `Jugando ${game.title}` };
 }
@@ -23,7 +24,7 @@ export default async function PlayPage({
   params,
 }: PageProps<"/juegos/[id]/jugar">) {
   const { id } = await params;
-  const game = GAMES.find((g) => g.id === id);
+  const game = await getGame(id);
   if (!game) notFound();
 
   return <GamePlayer game={game} />;

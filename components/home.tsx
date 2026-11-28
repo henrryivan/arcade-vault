@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import {
-  GAMES,
   HOME_FEATURES,
   HOME_STATS,
   PRICING_FAQ,
@@ -234,7 +233,7 @@ function SectionHead({
   );
 }
 
-export function Home() {
+export function Home({ games }: { games: Game[] }) {
   const rootRef = useRef<HTMLDivElement>(null);
   useReveal(rootRef);
 
@@ -294,7 +293,7 @@ export function Home() {
       <section className="home-section reveal">
         <SectionHead kicker="// 02" color="cyan" title="JUEGOS DISPONIBLES AHORA" />
         <div className="mini-rail">
-          {GAMES.slice(0, 6).map((g) => (
+          {games.map((g) => (
             <MiniCard key={g.id} game={g} />
           ))}
         </div>
