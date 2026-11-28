@@ -6,8 +6,15 @@ import {
   AsteroidsCanvas,
   type AsteroidsCanvasHandle,
 } from "@/components/games/asteroids-canvas";
+import { submitScoreAction } from "@/lib/actions/scores";
 import type { Game } from "@/lib/data";
 import type { AsteroidsSnapshot } from "@/lib/games/asteroids/types";
+import {
+  INITIALS_MAX,
+  INITIALS_MIN,
+  isValidInitials,
+  normalizeInitials,
+} from "@/lib/scores";
 import { useSession } from "@/lib/session";
 
 export function GamePlayer({ game }: { game: Game }) {
@@ -25,6 +32,12 @@ export function GamePlayer({ game }: { game: Game }) {
   // tiene prioridad y, si no, se usa el del usuario (o INVITADO).
   const [editedName, setEditedName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  // Solo Asteroides guarda de verdad: nombre de 3 a 20 caracteres y estado del envío.
+  const [initials, setInitials] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // El ref evita un segundo envío en el mismo tick, antes de que el estado deshabilite el botón.
+  const submittingRef = useRef(false);
 
   const name = editedName ?? user?.name ?? "INVITADO";
   // Mock: sube un nivel cada 2.500 puntos. Asteroides: el nivel lo da el motor.
@@ -74,7 +87,38 @@ export function GamePlayer({ game }: { game: Game }) {
     setPaused(false);
     setOver(false);
     setSaved(false);
+    setInitials("");
+    setSaveError(null);
     if (isAsteroids) asteroidsRef.current?.restart();
+  };
+
+  const saveScore = async () => {
+    if (submittingRef.current) return;
+    const normalized = normalizeInitials(initials);
+    if (!isValidInitials(normalized)) {
+      setSaveError(
+        `USA DE ${INITIALS_MIN} A ${INITIALS_MAX} CARACTERES: A-Z, 0-9, ESPACIO, _ O -.`,
+      );
+      return;
+    }
+    submittingRef.current = true;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const res = await submitScoreAction(game.id, normalized, score);
+      if (res.ok) setSaved(true);
+      else
+        setSaveError(
+          res.error === "invalid"
+            ? "LA PUNTUACIÓN NO ES VÁLIDA. REVISA EL NOMBRE."
+            : "NO SE PUDO GUARDAR. PULSA REINTENTAR.",
+        );
+    } catch {
+      setSaveError("NO SE PUDO GUARDAR. PULSA REINTENTAR.");
+    } finally {
+      submittingRef.current = false;
+      setSaving(false);
+    }
   };
 
   return (
@@ -172,24 +216,78 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="final-label">PUNTUACIÓN FINAL</div>
             <div className="final">{score.toLocaleString("es-ES")}</div>
             {!saved ? (
-              <div className="input-row">
-                <input
-                  value={name}
-                  onChange={(e) =>
-                    setEditedName(e.target.value.toUpperCase().slice(0, 10))
-                  }
-                  placeholder="TUS INICIALES"
-                  aria-label="Tus iniciales"
-                />
-                {/* Solo confirma: no persiste nada (fuera del alcance del spec). */}
-                <button
-                  type="button"
-                  className="btn yellow"
-                  onClick={() => setSaved(true)}
-                >
-                  GUARDAR PUNTUACIÓN
-                </button>
-              </div>
+              <>
+                <div className="input-row">
+                  {isAsteroids ? (
+                    <input
+                      className="initials"
+                      value={initials}
+                      onChange={(e) => {
+                        // Se permite teclear espacios (sin trim), pero nunca al inicio ni dobles.
+                        setInitials(
+                          e.target.value
+                            .replace(/[^a-zA-Z0-9 _-]/g, "")
+                            .toUpperCase()
+                            .replace(/^ +/, "")
+                            .replace(/ {2,}/g, " ")
+                            .slice(0, INITIALS_MAX),
+                        );
+                        setSaveError(null);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") saveScore();
+                      }}
+                      placeholder="TU NOMBRE"
+                      maxLength={INITIALS_MAX}
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      spellCheck={false}
+                      disabled={saving}
+                      aria-label={`Tu nombre (${INITIALS_MIN} a ${INITIALS_MAX} caracteres)`}
+                      aria-invalid={saveError ? true : undefined}
+                      aria-describedby={saveError ? "save-error" : undefined}
+                    />
+                  ) : (
+                    <input
+                      value={name}
+                      onChange={(e) =>
+                        setEditedName(e.target.value.toUpperCase().slice(0, 10))
+                      }
+                      placeholder="TUS INICIALES"
+                      aria-label="Tus iniciales"
+                    />
+                  )}
+                  {isAsteroids ? (
+                    <button
+                      type="button"
+                      className="btn yellow"
+                      onClick={saveScore}
+                      disabled={saving}
+                      aria-busy={saving}
+                    >
+                      {saving
+                        ? "GUARDANDO…"
+                        : saveError && isValidInitials(normalizeInitials(initials))
+                          ? "REINTENTAR"
+                          : "GUARDAR PUNTUACIÓN"}
+                    </button>
+                  ) : (
+                    // Mock: solo confirma visualmente, no persiste nada.
+                    <button
+                      type="button"
+                      className="btn yellow"
+                      onClick={() => setSaved(true)}
+                    >
+                      GUARDAR PUNTUACIÓN
+                    </button>
+                  )}
+                </div>
+                {saveError && (
+                  <div id="save-error" className="save-error" role="alert">
+                    {saveError}
+                  </div>
+                )}
+              </>
             ) : (
               <div className="toast-saved">▸ PUNTUACIÓN GUARDADA_</div>
             )}

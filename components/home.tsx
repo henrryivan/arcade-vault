@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import {
-  GAMES,
   HOME_FEATURES,
   HOME_STATS,
   PRICING_FAQ,
   PRICING_PERKS,
-  RECENT_SCORES,
-  TOP_TODAY,
   type Game,
   type HomeFeature,
 } from "@/lib/data";
+import type { RecentScoreEntry, ScoreEntry } from "@/lib/db/scores";
+import { formatDateTime } from "@/lib/format";
+import { EmptyScores } from "./empty-scores";
 
 const fmt = (n: number) => n.toLocaleString("es-ES");
 
@@ -234,7 +234,15 @@ function SectionHead({
   );
 }
 
-export function Home() {
+export function Home({
+  games,
+  recent,
+  topToday,
+}: {
+  games: Game[];
+  recent: RecentScoreEntry[];
+  topToday: ScoreEntry[];
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
   useReveal(rootRef);
 
@@ -294,7 +302,7 @@ export function Home() {
       <section className="home-section reveal">
         <SectionHead kicker="// 02" color="cyan" title="JUEGOS DISPONIBLES AHORA" />
         <div className="mini-rail">
-          {GAMES.slice(0, 6).map((g) => (
+          {games.map((g) => (
             <MiniCard key={g.id} game={g} />
           ))}
         </div>
@@ -327,12 +335,17 @@ export function Home() {
               <div className="ac-title pixel">▸ ÚLTIMAS PUNTUACIONES</div>
             </div>
             <div className="ticker">
-              {RECENT_SCORES.map((r, i) => (
-                <div key={r.player} className="tick-row" style={{ animationDelay: i * 60 + "ms" }}>
-                  <span className={"tk-p neon-" + r.color}>{r.player}</span>
-                  <span className="tk-mid">▸ {r.game}</span>
+              {recent.length === 0 && <EmptyScores rows={1} />}
+              {recent.map((r, i) => (
+                <div
+                  key={r.createdAt + r.initials + i}
+                  className="tick-row"
+                  style={{ animationDelay: i * 60 + "ms" }}
+                >
+                  <span className={"tk-p neon-" + r.gameColor}>{r.initials}</span>
+                  <span className="tk-mid">▸ {r.gameTitle}</span>
                   <span className="tk-s">+{fmt(r.score)}</span>
-                  <span className="tk-t">{r.ago}</span>
+                  <span className="tk-t">{formatDateTime(r.createdAt)}</span>
                 </div>
               ))}
             </div>
@@ -346,16 +359,17 @@ export function Home() {
               </Link>
             </div>
             <div className="top-list">
-              {TOP_TODAY.map((r, i) => (
+              {topToday.length === 0 && <EmptyScores rows={1} />}
+              {topToday.map((r, i) => (
                 <div
-                  key={r.player}
+                  key={r.createdAt + r.initials + i}
                   className={"top-row" + (i === 0 ? " top1" : i === 1 ? " top2" : i === 2 ? " top3" : "")}
                 >
                   <span className="tp-rk">#{String(r.rank).padStart(2, "0")}</span>
                   <span className="tp-bar">
-                    <span className="tp-fill" style={{ width: 100 - i * 16 + "%" }}></span>
+                    <span className="tp-fill" style={{ width: Math.max(8, Math.round((r.score / topToday[0].score) * 100)) + "%" }}></span>
                   </span>
-                  <span className="tp-p">{r.player}</span>
+                  <span className="tp-p">{r.initials}</span>
                   <span className="tp-s">{fmt(r.score)}</span>
                 </div>
               ))}

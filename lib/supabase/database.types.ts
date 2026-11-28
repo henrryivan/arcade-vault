@@ -5,6 +5,7 @@ export type Json =
 	| null
 	| { [key: string]: Json | undefined }
 	| Json[];
+
 export type Database = {
 	// Allows to automatically instantiate createClient with right options
 	// instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
@@ -13,13 +14,105 @@ export type Database = {
 	};
 	public: {
 		Tables: {
-			[_ in never]: never;
+			games: {
+				Row: {
+					cat: string;
+					color: string;
+					cover: string;
+					created_at: string;
+					id: string;
+					long: string;
+					max_score: number;
+					short: string;
+					sort_order: number;
+					title: string;
+				};
+				Insert: {
+					cat: string;
+					color: string;
+					cover: string;
+					created_at?: string;
+					id: string;
+					long: string;
+					max_score: number;
+					short: string;
+					sort_order?: number;
+					title: string;
+				};
+				Update: {
+					cat?: string;
+					color?: string;
+					cover?: string;
+					created_at?: string;
+					id?: string;
+					long?: string;
+					max_score?: number;
+					short?: string;
+					sort_order?: number;
+					title?: string;
+				};
+				Relationships: [];
+			};
+			scores: {
+				Row: {
+					created_at: string;
+					game_id: string;
+					id: string;
+					initials: string;
+					score: number;
+				};
+				Insert: {
+					created_at?: string;
+					game_id: string;
+					id?: string;
+					initials: string;
+					score: number;
+				};
+				Update: {
+					created_at?: string;
+					game_id?: string;
+					id?: string;
+					initials?: string;
+					score?: number;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "scores_game_id_fkey";
+						columns: ["game_id"];
+						isOneToOne: false;
+						referencedRelation: "games";
+						referencedColumns: ["id"];
+					},
+				];
+			};
 		};
 		Views: {
-			[_ in never]: never;
+			game_stats: {
+				Row: {
+					best: number | null;
+					game_id: string | null;
+					plays: number | null;
+				};
+				Relationships: [
+					{
+						foreignKeyName: "scores_game_id_fkey";
+						columns: ["game_id"];
+						isOneToOne: false;
+						referencedRelation: "games";
+						referencedColumns: ["id"];
+					},
+				];
+			};
 		};
 		Functions: {
-			[_ in never]: never;
+			submit_score: {
+				Args: {
+					p_game_id: string;
+					p_initials: string;
+					p_score: number;
+				};
+				Returns: string;
+			};
 		};
 		Enums: {
 			[_ in never]: never;
@@ -29,11 +122,14 @@ export type Database = {
 		};
 	};
 };
+
 type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+
 type DefaultSchema = DatabaseWithoutInternals[Extract<
 	keyof Database,
 	"public"
 >];
+
 export type Tables<
 	DefaultSchemaTableNameOrOptions extends
 		| keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
@@ -62,6 +158,7 @@ export type Tables<
 			? R
 			: never
 		: never;
+
 export type TablesInsert<
 	DefaultSchemaTableNameOrOptions extends
 		| keyof DefaultSchema["Tables"]
@@ -86,6 +183,7 @@ export type TablesInsert<
 			? I
 			: never
 		: never;
+
 export type TablesUpdate<
 	DefaultSchemaTableNameOrOptions extends
 		| keyof DefaultSchema["Tables"]
@@ -110,6 +208,7 @@ export type TablesUpdate<
 			? U
 			: never
 		: never;
+
 export type Enums<
 	DefaultSchemaEnumNameOrOptions extends
 		| keyof DefaultSchema["Enums"]
@@ -126,6 +225,7 @@ export type Enums<
 	: DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
 		? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
 		: never;
+
 export type CompositeTypes<
 	PublicCompositeTypeNameOrOptions extends
 		| keyof DefaultSchema["CompositeTypes"]
@@ -142,6 +242,7 @@ export type CompositeTypes<
 	: PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
 		? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
 		: never;
+
 export const Constants = {
 	public: {
 		Enums: {},

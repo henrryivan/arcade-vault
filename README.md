@@ -32,7 +32,7 @@ El formulario de contacto (`/about`) envía correos con [Resend](https://resend.
 
 ## Supabase
 
-La infraestructura de Supabase (clientes `@supabase/ssr`, `proxy.ts` y carpeta `supabase/`) está lista; todavía no hay tablas ni Auth real. Añade a `.env.local`:
+La infraestructura de Supabase (clientes `@supabase/ssr`, `proxy.ts` y carpeta `supabase/`) está lista, con las tablas `games` y `scores` para el leaderboard (SPEC 06); todavía no hay Auth real. Añade a `.env.local`:
 
 | Variable                               | Descripción                                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -55,7 +55,21 @@ npx supabase link --project-ref lwalpcmwgkfrsrdavqix
 npx supabase gen types typescript --linked --schema public > lib/supabase/database.types.ts
 ```
 
-- La CLI v3 genera `supabase/config.jsonc` (no `config.toml`). No hay migraciones todavía.
+- La CLI v3 genera `supabase/config.jsonc` (no `config.toml`).
+
+### Migraciones y leaderboard
+
+El esquema vive en `supabase/migrations/` y **se aplica con `supabase db push`**. La CLI v3 apunta por defecto a la base local, así que para el proyecto enlazado hay que pasar `--remote`:
+
+```bash
+npx supabase db push --remote --dry-run   # ver qué migraciones se aplicarían
+npx supabase db push --remote             # aplicarlas
+```
+
+- `games` guarda los juegos con motor real (hoy solo `asteroids`); los demás siguen en `lib/data.ts` hasta que se porten. `scores` guarda las puntuaciones y la vista `game_stats` deriva `best` y `plays`.
+- La lectura es pública (RLS). **No hay escritura directa**: las puntuaciones se guardan solo con la función `submit_score`, que valida el juego, el nombre del jugador (3 a 20 caracteres: A-Z, 0-9, espacio, `_` y `-`) y el rango `0..games.max_score`. La app la llama desde la Server Action `submitScoreAction` (`lib/actions/scores.ts`).
+- Las lecturas se cachean con tags (`games`, `scores`, `scores:<gameId>`) y la Server Action los invalida tras guardar.
+- El score lo calcula el cliente, así que es falsificable; el anti-trampas queda para un spec posterior.
 
 ## Commands
 

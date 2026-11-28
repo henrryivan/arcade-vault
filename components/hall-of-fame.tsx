@@ -2,14 +2,26 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { GAMES, seededScores } from "@/lib/data";
+import { seededScores, type Game, type ScoreRow } from "@/lib/data";
+import { EmptyScores } from "./empty-scores";
 import { useSession } from "@/lib/session";
 
-export function HallOfFame() {
+export function HallOfFame({
+  games,
+  realScores,
+}: {
+  games: Game[];
+  /** Ranking real por id de juego. Si el id no está aquí, el juego es mock. */
+  realScores: Record<string, ScoreRow[]>;
+}) {
   const { user } = useSession();
-  const [tab, setTab] = useState(GAMES[0].id);
-  const rows = useMemo(() => seededScores(tab.length * 23 + 7, 12), [tab]);
-  const game = GAMES.find((g) => g.id === tab) ?? GAMES[0];
+  const [tab, setTab] = useState(games[0].id);
+  const isReal = tab in realScores;
+  const rows = useMemo(
+    () => realScores[tab] ?? seededScores(tab.length * 23 + 7, 12),
+    [realScores, tab],
+  );
+  const game = games.find((g) => g.id === tab) ?? games[0];
   const youRank = 8 + (tab.length % 4);
   const youScore = (rows[5]?.score ?? 0) - 2400;
 
@@ -23,7 +35,7 @@ export function HallOfFame() {
       </div>
 
       <div className="hall-tabs">
-        {GAMES.map((g) => (
+        {games.map((g) => (
           <button
             key={g.id}
             type="button"
@@ -37,13 +49,13 @@ export function HallOfFame() {
       </div>
 
       <div className="podium">
-        <div className="podium-slot silver">
+        <div className={"podium-slot silver" + (rows[1] ? "" : " vacant")}>
           <div className="rank-num">02</div>
-          <div className="name">{rows[1].name}</div>
-          <div className="score">{rows[1].score.toLocaleString("es-ES")}</div>
-          <div className="date">{rows[1].date}</div>
+          <div className="name">{rows[1]?.name ?? "---"}</div>
+          <div className="score">{rows[1] ? rows[1].score.toLocaleString("es-ES") : "—"}</div>
+          <div className="date">{rows[1]?.date ?? ""}</div>
         </div>
-        <div className="podium-slot gold">
+        <div className={"podium-slot gold" + (rows[0] ? "" : " vacant")}>
           <div
             className="pixel"
             style={{ fontSize: 9, color: "var(--gold)", letterSpacing: "0.18em" }}
@@ -53,17 +65,17 @@ export function HallOfFame() {
           <div className="rank-num" style={{ fontSize: 36, marginTop: 4 }}>
             01
           </div>
-          <div className="name">{rows[0].name}</div>
+          <div className="name">{rows[0]?.name ?? "---"}</div>
           <div className="score" style={{ fontSize: 20 }}>
-            {rows[0].score.toLocaleString("es-ES")}
+            {rows[0] ? rows[0].score.toLocaleString("es-ES") : "—"}
           </div>
-          <div className="date">{rows[0].date}</div>
+          <div className="date">{rows[0]?.date ?? ""}</div>
         </div>
-        <div className="podium-slot bronze">
+        <div className={"podium-slot bronze" + (rows[2] ? "" : " vacant")}>
           <div className="rank-num">03</div>
-          <div className="name">{rows[2].name}</div>
-          <div className="score">{rows[2].score.toLocaleString("es-ES")}</div>
-          <div className="date">{rows[2].date}</div>
+          <div className="name">{rows[2]?.name ?? "---"}</div>
+          <div className="score">{rows[2] ? rows[2].score.toLocaleString("es-ES") : "—"}</div>
+          <div className="date">{rows[2]?.date ?? ""}</div>
         </div>
       </div>
 
@@ -74,6 +86,7 @@ export function HallOfFame() {
           <div>PUNTUACIÓN</div>
           <div>FECHA</div>
         </div>
+        {rows.length === 0 && <EmptyScores />}
         {rows.map((r, i) => (
           <div
             key={r.name + i}
@@ -88,7 +101,7 @@ export function HallOfFame() {
             <div className="dt">{r.date}</div>
           </div>
         ))}
-        {user && (
+        {user && !isReal && (
           <>
             <div className="tr you-label">▸ TU MEJOR MARCA EN {game.title}</div>
             <div
