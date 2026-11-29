@@ -88,13 +88,14 @@ export const PANEL_W = 340;
 
 // Vista previa NEXT: caja de 4×4 celdas de 30 px dentro del panel.
 export const NEXT_BLOCK = 30;
-export const NEXT_X = PANEL_X + 20;
-export const NEXT_Y = 250;
+export const NEXT_X = PANEL_X + 20; // 440
+export const NEXT_Y = 340;
 
 // ── Colores fijos del tema oscuro del original ────────────────────────────────
 export const BOARD_BG = "#1a1a25";
 export const GRID_COLOR = "#22222e";
 export const BORDER_COLOR = "#2a2a3a";
+export const CANVAS_BG = "#0f0f17"; // fondo alrededor del tablero y del panel
 export const LABEL_COLOR = "#555570";
 export const VALUE_COLOR = "#7aa2f7";
 
