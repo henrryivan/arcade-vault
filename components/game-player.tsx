@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  AsteroidsCanvas,
-  type AsteroidsCanvasHandle,
-} from "@/components/games/asteroids-canvas";
 import { submitScoreAction } from "@/lib/actions/scores";
 import type { Game } from "@/lib/data";
-import type { AsteroidsSnapshot } from "@/lib/games/asteroids/types";
+import {
+  GAME_REGISTRY,
+  type GameHandle,
+  type GameStats,
+} from "@/lib/games/registry";
 import {
   INITIALS_MAX,
   INITIALS_MIN,
@@ -19,9 +19,12 @@ import { useSession } from "@/lib/session";
 
 export function GamePlayer({ game }: { game: Game }) {
   const { user } = useSession();
-  // Asteroides es el único juego real: su estado viene del motor, no del mock.
-  const isAsteroids = game.id === "asteroids";
-  const asteroidsRef = useRef<AsteroidsCanvasHandle>(null);
+  // Un juego registrado es real: su estado viene del motor, no del mock.
+  const registered = GAME_REGISTRY[game.id] as
+    | (typeof GAME_REGISTRY)[string]
+    | undefined;
+  const isReal = registered !== undefined;
+  const gameRef = useRef<GameHandle>(null);
   // El render inicial usa score = 0; el intervalo solo corre en el cliente.
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
@@ -32,7 +35,7 @@ export function GamePlayer({ game }: { game: Game }) {
   // tiene prioridad y, si no, se usa el del usuario (o INVITADO).
   const [editedName, setEditedName] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  // Solo Asteroides guarda de verdad: nombre de 3 a 20 caracteres y estado del envío.
+  // Todo juego registrado guarda de verdad: nombre de 3 a 20 caracteres y estado del envío.
   const [initials, setInitials] = useState("");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -40,17 +43,17 @@ export function GamePlayer({ game }: { game: Game }) {
   const submittingRef = useRef(false);
 
   const name = editedName ?? user?.name ?? "INVITADO";
-  // Mock: sube un nivel cada 2.500 puntos. Asteroides: el nivel lo da el motor.
-  const level = isAsteroids ? engineLevel : 1 + Math.floor(score / 2500);
+  // Mock: sube un nivel cada 2.500 puntos. Juego real: el nivel lo da el motor.
+  const level = isReal ? engineLevel : 1 + Math.floor(score / 2500);
 
-  const applySnapshot = useCallback((s: AsteroidsSnapshot) => {
+  const applySnapshot = useCallback((s: GameStats) => {
     setScore(s.score);
-    setLives(s.lives);
+    setLives(s.lives ?? 0);
     setEngineLevel(s.level);
   }, []);
 
   const handleGameOver = useCallback(
-    (s: AsteroidsSnapshot) => {
+    (s: GameStats) => {
       applySnapshot(s);
       setOver(true);
     },
@@ -58,25 +61,25 @@ export function GamePlayer({ game }: { game: Game }) {
   );
 
   useEffect(() => {
-    if (isAsteroids || over || paused) return;
+    if (isReal || over || paused) return;
     const t = setInterval(
       () => setScore((s) => s + Math.floor(10 + Math.random() * 90)),
       220,
     );
     return () => clearInterval(t);
-  }, [isAsteroids, over, paused]);
+  }, [isReal, over, paused]);
 
   const togglePause = () => {
     const next = !paused;
     setPaused(next);
-    if (isAsteroids) {
-      if (next) asteroidsRef.current?.pause();
-      else asteroidsRef.current?.resume();
+    if (isReal) {
+      if (next) gameRef.current?.pause();
+      else gameRef.current?.resume();
     }
   };
 
   const finish = () => {
-    if (isAsteroids) asteroidsRef.current?.stop();
+    if (isReal) gameRef.current?.stop();
     setOver(true);
   };
 
@@ -89,7 +92,7 @@ export function GamePlayer({ game }: { game: Game }) {
     setSaved(false);
     setInitials("");
     setSaveError(null);
-    if (isAsteroids) asteroidsRef.current?.restart();
+    if (isReal) gameRef.current?.restart();
   };
 
   const saveScore = async () => {
@@ -163,9 +166,9 @@ export function GamePlayer({ game }: { game: Game }) {
 
       <div className="crt">
         <div className="crt-screen">
-          {isAsteroids ? (
-            <AsteroidsCanvas
-              ref={asteroidsRef}
+          {registered ? (
+            <registered.Canvas
+              ref={gameRef}
               onChange={applySnapshot}
               onGameOver={handleGameOver}
             />
@@ -218,7 +221,7 @@ export function GamePlayer({ game }: { game: Game }) {
             {!saved ? (
               <>
                 <div className="input-row">
-                  {isAsteroids ? (
+                  {isReal ? (
                     <input
                       className="initials"
                       value={initials}
@@ -257,7 +260,7 @@ export function GamePlayer({ game }: { game: Game }) {
                       aria-label="Tus iniciales"
                     />
                   )}
-                  {isAsteroids ? (
+                  {isReal ? (
                     <button
                       type="button"
                       className="btn yellow"
