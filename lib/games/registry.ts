@@ -1,5 +1,6 @@
 import type { ComponentType, Ref } from "react";
 import { AsteroidsCanvas } from "@/components/games/asteroids-canvas";
+import { TetrisCanvas } from "@/components/games/tetris-canvas";
 
 export type GameStats = {
 	score: number;
@@ -28,4 +29,5 @@ export type RegisteredGame = {
 
 export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 	asteroids: { Canvas: AsteroidsCanvas, stat: "lives" },
+	tetris: { Canvas: TetrisCanvas, stat: "lines" },
 };

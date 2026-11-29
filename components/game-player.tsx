@@ -28,6 +28,7 @@ export function GamePlayer({ game }: { game: Game }) {
   // El render inicial usa score = 0; el intervalo solo corre en el cliente.
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
+  const [lines, setLines] = useState(0);
   const [engineLevel, setEngineLevel] = useState(1);
   const [paused, setPaused] = useState(false);
   const [over, setOver] = useState(false);
@@ -49,6 +50,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const applySnapshot = useCallback((s: GameStats) => {
     setScore(s.score);
     setLives(s.lives ?? 0);
+    setLines(s.lines ?? 0);
     setEngineLevel(s.level);
   }, []);
 
@@ -86,6 +88,7 @@ export function GamePlayer({ game }: { game: Game }) {
   const restart = () => {
     setScore(0);
     setLives(3);
+    setLines(0);
     setEngineLevel(1);
     setPaused(false);
     setOver(false);
@@ -138,10 +141,17 @@ export function GamePlayer({ game }: { game: Game }) {
             <div className="l">Puntuación</div>
             <div className="v">{score.toLocaleString("es-ES")}</div>
           </div>
-          <div className="hud-stat lives">
-            <div className="l">Vidas</div>
-            <div className="v">{"♥ ".repeat(lives).trim() || "—"}</div>
-          </div>
+          {registered?.stat === "lines" ? (
+            <div className="hud-stat lines">
+              <div className="l">Líneas</div>
+              <div className="v">{lines.toLocaleString("es-ES")}</div>
+            </div>
+          ) : (
+            <div className="hud-stat lives">
+              <div className="l">Vidas</div>
+              <div className="v">{"♥ ".repeat(lives).trim() || "—"}</div>
+            </div>
+          )}
           <div className="hud-stat level">
             <div className="l">Nivel</div>
             <div className="v">{String(level).padStart(2, "0")}</div>
