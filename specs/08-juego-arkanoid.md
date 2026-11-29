@@ -23,24 +23,25 @@ Por regla de `CLAUDE.md`, cualquier UI nueva (portada, ajustes de la pantalla CR
 - Motor en `lib/games/arkanoid/` (`types.ts`, `entities.ts`, `engine.ts`): port a TypeScript de `game.js`, `levels.js` y `spritesheet.js` sin globales ni acceso a `document` a nivel de módulo.
 - API del motor: `createArkanoidGame(canvas, callbacks)` devuelve `{ pause(), resume(), restart(), stop(), destroy() }`.
 - Componente de cliente `components/games/arkanoid-canvas.tsx`.
-- Registro de `arkanoid` en `lib/games/registry.ts` con `stat: "lives"`. `GamePlayer` no cambia: ya lee el registro.
+- Registro de `arkanoid` en `lib/games/registry.ts` con `stat: "lives"`. `GamePlayer` ya lee el registro, así que no necesita ramas nuevas por id.
+- Reinicio del estado de partida en `GamePlayer` al salir de la página: con `cacheComponents` Next oculta la página con `<Activity>` y conserva su estado de React, pero al volver el canvas crea un motor nuevo. Un `useLayoutEffect` con cleanup resetea puntuación, vidas, líneas, nivel, pausa, modal, nombre y estado de guardado al ocultarse (patrón de `node_modules/next/dist/docs/01-app/02-guides/preserving-ui-state.md`). Aplica a todos los juegos registrados.
 - Integración en `GamePlayer` (vía registro): canvas en `.crt-screen`, HUD de plataforma sincronizado por callbacks (Puntuación, Vidas, Nivel), PAUSA/REANUDAR/FIN/JUGAR DE NUEVO controlan el motor, modal "FIN DEL JUEGO" con la puntuación real y guardado real con `submitScoreAction`.
 - Leaderboard real (Top 10) en `/juegos/arkanoid`, pestaña de `/salon` y bloques del Home, sin cambios de código en esas páginas (ya leen de Supabase).
 - Controles del original: ratón (la paleta sigue al puntero sobre el canvas) y `←`/`→` (400 px/s). Las teclas `P` y `Escape` y el clic del selector de nivel se eliminan: la pausa es la de la plataforma.
 - Se conservan del original: los 5 niveles (`LEVELS`), la velocidad creciente de la bola por nivel, las explosiones de 4 frames al romper un bloque, los dos sonidos y el HUD interno del canvas (Score, Nivel, bolas de vida).
 - Sonido: los `Audio` se crean dentro de la factory, se atrapa el rechazo de `play()` por política de autoplay y no se emite sonido en pausa, tras `stop()` ni tras `destroy()`.
 
-| Elemento                               | Cambio                                  |
-| -------------------------------------- | --------------------------------------- |
-| `supabase/migrations/`                 | Nueva migración seed de `arkanoid`      |
-| `app/globals.css`                      | Añade `.cover-arkanoid`                 |
-| `public/games/arkanoid/`               | Nuevo: spritesheet y 2 sonidos          |
-| `lib/games/arkanoid/`                  | Nuevo motor                             |
-| `components/games/arkanoid-canvas.tsx` | Nuevo                                   |
-| `lib/games/registry.ts`                | Registra `arkanoid` con `stat: "lives"` |
-| `components/game-player.tsx`           | Sin cambios (ya lee el registro)        |
-| `lib/data.ts`                          | Sin cambios (el juego vive en Supabase) |
-| Juegos mock (incluido `bloque-buster`) | Sin cambios                             |
+| Elemento                               | Cambio                                                                            |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| `supabase/migrations/`                 | Nueva migración seed de `arkanoid`                                                |
+| `app/globals.css`                      | Añade `.cover-arkanoid`                                                           |
+| `public/games/arkanoid/`               | Nuevo: spritesheet y 2 sonidos                                                    |
+| `lib/games/arkanoid/`                  | Nuevo motor                                                                       |
+| `components/games/arkanoid-canvas.tsx` | Nuevo                                                                             |
+| `lib/games/registry.ts`                | Registra `arkanoid` con `stat: "lives"`                                           |
+| `components/game-player.tsx`           | Reinicia su estado al ocultarse la página (`useLayoutEffect`); ya lee el registro |
+| `lib/data.ts`                          | Sin cambios (el juego vive en Supabase)                                           |
+| Juegos mock (incluido `bloque-buster`) | Sin cambios                                                                       |
 
 **Fuera de alcance (para specs futuros):**
 
@@ -144,7 +145,7 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 3. Copiar el spritesheet y los dos sonidos a `public/games/arkanoid/`. Crear `lib/games/arkanoid/types.ts` y `entities.ts`: portar las constantes de `game.js`, `LEVELS` (los 5 patrones, con la misma generación de bloques), `SPRITES`, `EXPLOSION_FRAMES`, `EXPLOSION_DURATION` y las funciones de dibujo de sprite y de frame, con valores idénticos y recibiendo el contexto 2D y la imagen como parámetros. Verificar con `npx tsc --noEmit`, y que `/games/arkanoid/spritesheet-breakout.png` responde en el navegador.
 4. Crear `lib/games/arkanoid/engine.ts` con `createArkanoidGame`: carga del spritesheet, bucle `requestAnimationFrame` con `dt` limitado a 50 ms, `update`/`draw` fieles al original (paleta, rebotes en paredes y paleta, colisión AABB con un bloque por frame, explosiones, pérdida de bola, `loadLevel`), HUD interno y la API del contrato. Cambios respecto al original: (a) sin overlay `GAME OVER` ni `¡Completaste el juego!`; al perder la última vida o al romper el último bloque del nivel 5 se llama a `notify()` y luego a `onGameOver` una sola vez, y el motor deja de simular de inmediato (sin aplicar la pérdida de bola de ese mismo frame); (b) sin pausa propia, sin `P`/`Escape`, sin selector de nivel y sin listener de `click`; (c) `onChange` solo si cambió score, vidas o nivel; (d) `preventDefault` solo con el motor activo y foco fuera de `input`; (e) `pause` congela simulación, explosiones y teclas pulsadas, y `resume` no provoca salto de `dt`; el ratón solo mueve la paleta con el motor en marcha; (f) `stop()` y `destroy()` suspenden los sonidos en curso y los `Audio` se crean dentro de la factory con `play()` capturado; (g) listeners de teclado en `window` en lugar de `document`. Verificar con `npx tsc --noEmit` y `npm run lint`.
 5. Crear `components/games/arkanoid-canvas.tsx` siguiendo `components/games/tetris-canvas.tsx`, con `GameCanvasProps`. Verificar con `npx tsc --noEmit`.
-6. Registrar `arkanoid` en `GAME_REGISTRY` con `stat: "lives"`. Verificar jugando en `/juegos/arkanoid/jugar`: HUD de plataforma sincronizado, PAUSA/REANUDAR/FIN/JUGAR DE NUEVO, modal y guardado real; y que Asteroides y Tetris siguen como antes.
+6. Registrar `arkanoid` en `GAME_REGISTRY` con `stat: "lives"`. Verificar jugando en `/juegos/arkanoid/jugar`: HUD de plataforma sincronizado, PAUSA/REANUDAR/FIN/JUGAR DE NUEVO, modal y guardado real; y que Asteroides y Tetris siguen como antes. Verificar también saliendo y volviendo con navegación interna (sin recargar la página), no solo con `page.goto`: si queda el modal o el estado de la partida anterior, hacer que `GamePlayer` reinicie su estado al ocultarse la página.
 7. Ajustes visuales con `/frontend-design` (canvas dentro del marco CRT, 390 px) y verificación completa de los criterios de aceptación en el navegador, más `npm run build`. Eliminar filas de prueba.
 
 ## Criterios de aceptación
@@ -171,6 +172,7 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 - [ ] Con `scores` vacía para `arkanoid` hay estado vacío y `best`/`plays` muestran 0.
 - [ ] Un nombre inválido muestra error y no llama a la Server Action; pulsar guardar dos veces seguidas inserta una sola fila; si la acción falla se muestra error con reintento y no se pierde la puntuación.
 - [ ] Salir y volver, o Strict Mode, no deja bucles, listeners ni sonidos duplicados: la bola no va al doble de velocidad y cada rotura suena una sola vez.
+- [ ] Salir de `/juegos/arkanoid/jugar` con SALIR o VOLVER AL VAULT y volver a entrar con navegación interna (desde la biblioteca o el detalle, sin recargar la página) muestra una partida nueva: sin modal "FIN DEL JUEGO", sin "PUNTUACIÓN GUARDADA", con el campo de nombre vacío, HUD con Puntuación 0, Vidas ♥ ♥ ♥ y Nivel 01, botón PAUSA sin overlay "EN PAUSA", y el motor corriendo. Se cumple también si se salió con la partida terminada y guardada, o en pausa, y lo mismo en `asteroids` y `tetris`.
 - [ ] La consola no muestra errores ni warnings de hidratación en `/`, `/juegos`, `/juegos/arkanoid`, `/juegos/arkanoid/jugar` y `/salon`, y no hay errores 404 al cargar el spritesheet ni los sonidos.
 - [ ] A 390 px no hay scroll horizontal y el canvas conserva su proporción 4:3 sin deformarse.
 - [ ] No hay claves `secret` ni `service_role` en el repositorio ni en los bundles, y no quedan filas de prueba en `scores`.
@@ -183,7 +185,7 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 - **Sí:** el juego vive en la tabla `games` (seed por migración versionada con `supabase db push`), no en `lib/data.ts`.
 - **Sí:** motor TypeScript propio con callbacks hacia React, para que el HUD, la pausa y el modal de la plataforma lean el estado real.
 - **No:** `iframe` con el HTML original.
-- **Sí:** usar el registro genérico existente (`lib/games/registry.ts`): solo se añade una entrada y `GamePlayer` no cambia. Por eso el plan no lleva paso 0.
+- **Sí:** usar el registro genérico existente (`lib/games/registry.ts`): solo se añade una entrada y `GamePlayer` no necesita ramas nuevas por id. Por eso el plan no lleva paso 0.
 - **Sí:** jugabilidad idéntica al original; solo cambia lo necesario para convivir con la plataforma.
 - **Sí:** `max_score` = 5000, apoyado en el cálculo de 208 bloques × 10 puntos = 2.080 de máximo real; limita el abuso sin eliminarlo.
 - **Sí:** escritura solo vía `submit_score` desde `submitScoreAction`.
@@ -198,6 +200,10 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 - **Sí:** `preventDefault` solo en `←`/`→`, las únicas teclas del juego.
 - **Sí:** spritesheet y sonidos servidos desde `public/games/arkanoid/` como archivos estáticos, sin importarlos desde el bundle.
 - **No:** `localStorage` ni controles táctiles en este spec.
+- **Sí:** `GamePlayer` reinicia el estado de la partida al ocultarse la página, con un `useLayoutEffect` cuyo cleanup resetea los estados. Es el patrón que recomienda la guía de Next para estado transitorio (diálogos y mensajes de estado), y el cleanup se ejecuta justo antes de ocultarse, sin parpadeo de estado antiguo.
+- **No:** `<Fragment key={bfcacheId}>` alrededor de `GamePlayer`: la guía lo describe como herramienta de migración y prefiere resets por patrón.
+- **No:** dejar que la página conserve la partida anterior. El motor no puede conservarse (sus efectos se limpian al ocultar y se recrea al volver), así que mantener el estado de React solo produce un modal y un HUD que no corresponden a la partida en curso.
+- **Revisión (2026-11-29): reinicio al ocultarse.** La primera implementación dejaba `components/game-player.tsx` sin cambios y no detectó el fallo, porque la verificación cargaba cada página con `page.goto`. Al volver a jugar con navegación interna aparecía el modal "FIN DEL JUEGO" (con "PUNTUACIÓN GUARDADA" si se había guardado) sobre una partida nueva que seguía corriendo detrás. El fallo era latente también en `asteroids` y `tetris`, porque `GamePlayer` es compartido. Se corrige en `GamePlayer` (26 líneas) y se añaden el criterio de aceptación y el riesgo correspondientes.
 
 ## Riesgos
 
@@ -213,6 +219,7 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 | Coordenadas del ratón incorrectas con el canvas escalado por CSS (marco CRT, 390 px)       | Conversión con `getBoundingClientRect` y escala `canvas.width / rect.width`; criterio con el canvas escalado                    |
 | El `dt` sin límite del original hace que la bola atraviese bloques tras una pestaña oculta | `dt` limitado a 50 ms; `resume` reinicia la marca de tiempo                                                                     |
 | Scanlines y viñeta CRT tapan la bola (16×16) o los bloques                                 | Revisar apilado de `.crt-screen::before/::after` y contraste en el paso 7                                                       |
+| `<Activity>` conserva el estado de `GamePlayer` al salir y el motor se recrea al volver (modal de la partida anterior sobre una partida nueva) | `useLayoutEffect` con cleanup que reinicia el estado al ocultarse; criterio de salir y volver con navegación interna; probar con navegación interna y no solo con recarga |
 
 ## Qué **no** está en este spec
 

@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { submitScoreAction } from "@/lib/actions/scores";
 import type { Game } from "@/lib/data";
 import {
@@ -42,6 +48,25 @@ export function GamePlayer({ game }: { game: Game }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   // El ref evita un segundo envío en el mismo tick, antes de que el estado deshabilite el botón.
   const submittingRef = useRef(false);
+
+  // Con cacheComponents Next no desmonta la página al salir: la oculta con <Activity> y
+  // conserva el estado, pero los efectos se limpian y al volver el canvas crea un motor
+  // nuevo. Sin este reinicio, volver a jugar mostraría el modal y los datos de la partida
+  // anterior encima de una partida nueva. El cleanup se ejecuta al ocultar la página.
+  useLayoutEffect(() => {
+    return () => {
+      setScore(0);
+      setLives(3);
+      setLines(0);
+      setEngineLevel(1);
+      setPaused(false);
+      setOver(false);
+      setSaved(false);
+      setInitials("");
+      setSaving(false);
+      setSaveError(null);
+    };
+  }, []);
 
   const name = editedName ?? user?.name ?? "INVITADO";
   // Mock: sube un nivel cada 2.500 puntos. Juego real: el nivel lo da el motor.
