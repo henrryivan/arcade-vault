@@ -1,11 +1,12 @@
 import type { ComponentType, Ref } from "react";
 import { AsteroidsCanvas } from "@/components/games/asteroids-canvas";
 import { TetrisCanvas } from "@/components/games/tetris-canvas";
+import { ArkanoidCanvas } from "@/components/games/arkanoid-canvas";
 
 export type GameStats = {
 	score: number;
 	level: number;
-	lives?: number; // Asteroides
+	lives?: number; // Asteroides, Arkanoid
 	lines?: number; // Tetris
 };
 
@@ -30,4 +31,5 @@ export type RegisteredGame = {
 export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 	asteroids: { Canvas: AsteroidsCanvas, stat: "lives" },
 	tetris: { Canvas: TetrisCanvas, stat: "lines" },
+	arkanoid: { Canvas: ArkanoidCanvas, stat: "lives" },
 };
