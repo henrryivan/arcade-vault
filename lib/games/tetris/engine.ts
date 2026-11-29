@@ -6,6 +6,7 @@ import {
 	BORDER_COLOR,
 	CANVAS_BG,
 	COLS,
+	CONTROL_COLOR,
 	HEIGHT,
 	LABEL_COLOR,
 	LINE_SCORES,
@@ -39,7 +40,13 @@ const GAME_KEYS = new Set([
 	"Space",
 ]);
 
-const CONTROLS = ["← →   MOVER", "↑ X   ROTAR", "↓     BAJAR", "ESPACIO  CAER"];
+// [tecla, acción]: dos columnas para que se lean alineadas al escalar el canvas.
+const CONTROLS: [string, string][] = [
+	["← →", "MOVER"],
+	["↑ X", "ROTAR"],
+	["↓", "BAJAR"],
+	["ESPACIO", "CAER"],
+];
 
 function isTextField(target: EventTarget | null) {
 	if (!(target instanceof HTMLElement)) return false;
@@ -218,7 +225,7 @@ export function createTetrisGame(
 
 		const stat = (label: string, value: string, y: number) => {
 			c.fillStyle = LABEL_COLOR;
-			c.font = "bold 20px monospace";
+			c.font = "bold 22px monospace";
 			c.fillText(label, px, y);
 			c.fillStyle = VALUE_COLOR;
 			c.font = "bold 38px monospace";
@@ -229,7 +236,7 @@ export function createTetrisGame(
 		stat("LEVEL", String(level), 210);
 
 		c.fillStyle = LABEL_COLOR;
-		c.font = "bold 20px monospace";
+		c.font = "bold 22px monospace";
 		c.fillText("NEXT", px, 310);
 
 		// Caja de 4×4 celdas para la pieza siguiente.
@@ -254,9 +261,14 @@ export function createTetrisGame(
 					NEXT_Y,
 				);
 
-		c.fillStyle = LABEL_COLOR;
-		c.font = "17px monospace";
-		CONTROLS.forEach((line, i) => c.fillText(line, px, 495 + i * 26));
+		c.font = "bold 20px monospace";
+		CONTROLS.forEach(([key, action], i) => {
+			const y = 494 + i * 28;
+			c.fillStyle = VALUE_COLOR;
+			c.fillText(key, px, y);
+			c.fillStyle = CONTROL_COLOR;
+			c.fillText(action, px + 130, y);
+		});
 	}
 
 	function draw() {

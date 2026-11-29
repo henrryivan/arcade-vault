@@ -98,6 +98,7 @@ export const BORDER_COLOR = "#2a2a3a";
 export const CANVAS_BG = "#0f0f17"; // fondo alrededor del tablero y del panel
 export const LABEL_COLOR = "#555570";
 export const VALUE_COLOR = "#7aa2f7";
+export const CONTROL_COLOR = "#8b8ba8"; // acciones de la lista de controles (más legible que las etiquetas)
 
 // ── Funciones puras ───────────────────────────────────────────────────────────
 export function createBoard(): Board {
