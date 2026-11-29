@@ -1,6 +1,6 @@
 # SPEC 07 — Juego real: TETRIS
 
-> **Status:** Borrador
+> **Status:** Aprobado
 > **Depends on:** SPEC 05, SPEC 06
 > **Date:** 2026-11-29
 > **Objective:** Portar el juego de `references/started-games/03-tetris` a un motor TypeScript con canvas, registrarlo como `tetris` en la tabla `games` de Supabase e integrarlo en `GamePlayer` con su leaderboard real, introduciendo un registro genérico de juegos.
