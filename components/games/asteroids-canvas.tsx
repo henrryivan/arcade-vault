@@ -1,26 +1,19 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef } from "react";
 import { createAsteroidsGame } from "@/lib/games/asteroids/engine";
-import type {
-	AsteroidsCallbacks,
-	AsteroidsGame,
-} from "@/lib/games/asteroids/types";
+import type { AsteroidsGame } from "@/lib/games/asteroids/types";
+import type { GameCanvasProps } from "@/lib/games/registry";
 
-export type AsteroidsCanvasHandle = Pick<
-	AsteroidsGame,
-	"pause" | "resume" | "restart" | "stop"
->;
-
-type Props = AsteroidsCallbacks & {
-	ref?: Ref<AsteroidsCanvasHandle>;
-};
-
-export function AsteroidsCanvas({ onChange, onGameOver, ref }: Props) {
+export function AsteroidsCanvas({
+	onChange,
+	onGameOver,
+	ref,
+}: GameCanvasProps) {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const gameRef = useRef<AsteroidsGame | null>(null);
 	// Los callbacks se leen desde una ref para no recrear el motor si el padre re-renderiza.
-	const callbacksRef = useRef<AsteroidsCallbacks>({ onChange, onGameOver });
+	const callbacksRef = useRef({ onChange, onGameOver });
 
 	useEffect(() => {
 		callbacksRef.current = { onChange, onGameOver };
