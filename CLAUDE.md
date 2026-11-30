@@ -61,6 +61,10 @@ Las skills del proyecto están en `.claude/skills/` (`.agents/skills/` replica `
 - `/nuevo-juego <carpeta de references/started-games>`: skill del proyecto que genera el spec (estado `Borrador`, sin código) para portar un juego de referencia a motor TS + fila en `games` + leaderboard + registro en `GamePlayer`. Solo la invoca el usuario.
 - **Usa siempre `/frontend-design` para diseñar interfaces de usuario.**
 
+## Agentes
+
+- `game-planner` (`.claude/agents/game-planner.md`): decide qué juego encaja a continuación. Mantiene memoria de proyecto en `.claude/agent-memory/game-planner/` y el TO DO de sugerencias en `references/game-suggestions.md` (única excepción a "no editar `references/`"). No escribe código ni specs.
+
 ## Hooks
 
 `.claude/settings.json` tiene un hook `PostToolUse` sobre `Write|Edit` (`.claude/hooks/format-on-write.mjs`) que ejecuta Prettier y luego ESLint en cada archivo creado o editado dentro del proyecto (ignora `node_modules`, `.next`, `.git`, `references`, `out` y `build`). ESLint corre al final y elimina las líneas en blanco del código (`no-multiple-empty-lines`), así que no luches contra ese formato.
