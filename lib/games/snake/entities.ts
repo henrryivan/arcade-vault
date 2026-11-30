@@ -29,9 +29,9 @@ export const START_ROW = 7;
 export const START_DIRECTION: Direction = "right";
 
 export const FRUITS_PER_LEVEL = 5;
-export const BASE_STEP_MS = 150;
+export const BASE_STEP_MS = 200;
 export const STEP_DECREASE_MS = 10;
-export const MIN_STEP_MS = 60;
+export const MIN_STEP_MS = 70;
 export const POINTS_PER_LEVEL = 10;
 export const MAX_QUEUED_TURNS = 2;
 

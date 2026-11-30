@@ -105,10 +105,10 @@ const COLS = 20,
 	CELL = 40; // 800×600, 4:3
 const START_LENGTH = 3; // cabeza en (10, 7), cuerpo hacia la izquierda, rumbo a la derecha
 const FRUITS_PER_LEVEL = 5;
-const BASE_STEP_MS = 150,
+const BASE_STEP_MS = 200,
 	STEP_DECREASE_MS = 10,
-	MIN_STEP_MS = 60;
-// stepMs(level) = max(60, 150 − (level − 1) × 10)   → 150 ms en nivel 1, 60 ms desde el nivel 10
+	MIN_STEP_MS = 70;
+// stepMs(level) = max(70, 200 − (level − 1) × 10)   → 200 ms en nivel 1, 70 ms desde el nivel 14
 // puntos por fruta = 10 × level, con el nivel vigente antes de comer
 // level = floor(fruits / 5) + 1
 ```
@@ -163,9 +163,9 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 - [ ] `/juegos` lista 12 juegos con SNAKE (portada propia) entre ellos, y el filtro ARCADE incluye SNAKE y SERPENTINA como tarjetas distintas con portadas distintas; Inicio sigue mostrando 6 juegos.
 - [ ] `/juegos/snake` y `/juegos/snake/jugar` cargan; `/juegos/serpentina/jugar` sigue mostrando el mock con la arena CSS; `/juegos/inexistente` devuelve 404; `asteroids`, `tetris` y `arkanoid` siguen idénticos.
 - [ ] Al entrar en `/juegos/snake/jugar` se ve un tablero de 20×15 celdas, una serpiente de 3 celdas con la cabeza en la columna 10, fila 7 (índices desde 0), rumbo a la derecha, y una fruta con sprite en una celda libre; el HUD de plataforma muestra Puntuación 0, Frutas 0 y Nivel 01.
-- [ ] La serpiente avanza una celda cada 150 ms en el nivel 1 y gira con `←`/`→`/`↑`/`↓` y con `A`/`D`/`W`/`S`; un giro de 180° se ignora; dos giros pulsados dentro del mismo paso se ejecutan en pasos consecutivos y sin reversa.
+- [ ] La serpiente avanza una celda cada 200 ms en el nivel 1 y gira con `←`/`→`/`↑`/`↓` y con `A`/`D`/`W`/`S`; un giro de 180° se ignora; dos giros pulsados dentro del mismo paso se ejecutan en pasos consecutivos y sin reversa.
 - [ ] Comer una fruta suma `10 × nivel` puntos (10 en el nivel 1, 20 en el nivel 2), aumenta Frutas en 1, hace crecer la serpiente una celda y genera otra fruta en una celda libre que nunca coincide con la serpiente.
-- [ ] El nivel es `floor(frutas / 5) + 1`: tras 5 frutas el nivel es 2 y el paso pasa de 150 ms a 140 ms; el paso es `max(60, 150 − (nivel − 1) × 10)` ms (60 ms desde el nivel 10).
+- [ ] El nivel es `floor(frutas / 5) + 1`: tras 5 frutas el nivel es 2 y el paso pasa de 200 ms a 190 ms; el paso es `max(70, 200 − (nivel − 1) × 10)` ms (70 ms desde el nivel 14).
 - [ ] La partida termina cuando la cabeza sale del tablero o entra en una celda del cuerpo, salvo la celda de la cola que se retira en ese paso; se abre el modal "FIN DEL JUEGO" una sola vez con la puntuación real, sin overlay en el canvas, y ninguna tecla reinicia la partida.
 - [ ] Si la serpiente llena las 300 celdas (297 frutas) la partida termina con `onGameOver` una sola vez y la puntuación real.
 - [ ] Las frutas se dibujan con los sprites de `fruits.png` (fila pixel-art), sin deformarse, y varían entre apariciones; el spritesheet no genera error 404 en la consola.
@@ -193,8 +193,8 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 - **Sí:** tablero 20×15 con celdas de 40 px: llena el canvas 800×600 (4:3) sin franjas ni cambios en `.crt-screen`.
 - **Sí:** muros mortales y una sola vida: partida única, encaja con el flujo de plataforma (`onGameOver` y modal) sin estado intermedio de "vida perdida".
 - **No:** wrap por las paredes ni tres vidas: alargan la partida y complican acotar `max_score`.
-- **Sí:** puntuación `10 × nivel` por fruta y nivel cada 5 frutas, con velocidad creciente hasta 60 ms (nivel 10). Premia aguantar más y hace que el nivel sea relevante para la puntuación. `max_score` = 100000 cubre el máximo teórico de 89.700.
-- **No:** limitar el nivel a 10: la velocidad ya se detiene en 60 ms y mantener el multiplicador evita una regla más; el techo lo pone el tablero.
+- **Sí:** puntuación `10 × nivel` por fruta y nivel cada 5 frutas, con velocidad creciente hasta 70 ms (nivel 14). Premia aguantar más y hace que el nivel sea relevante para la puntuación. `max_score` = 100000 cubre el máximo teórico de 89.700.
+- **No:** limitar el nivel a 10: la velocidad ya se detiene en 70 ms y mantener el multiplicador evita una regla más; el techo lo pone el tablero.
 - **Sí:** tercera estadística del HUD = **Frutas** (`stat: "fruits"`), igual que Tetris usó **Líneas**. Un `lives: 1` fijo no aportaría información.
 - **No:** HUD interno dibujado en el canvas: el tablero llena todo el lienzo y la plataforma ya muestra los tres datos.
 - **Sí:** cola de giros de 2 entradas con rechazo de reversa, para que giros rápidos no se pierdan ni maten a la serpiente por pulsar dos teclas en un mismo paso.
