@@ -1,6 +1,6 @@
 // Formateo determinista (siempre en UTC) para fechas de puntuaciones.
 // Servidor y cliente producen el mismo texto, así que no hay desajustes de hidratación.
-import type { ScoreRow } from "@/lib/data";
+import type { ScoreRow } from "@/lib/types";
 
 const p2 = (n: number) => String(n).padStart(2, "0");
 

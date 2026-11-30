@@ -2,17 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Leaderboard } from "@/components/leaderboard";
-import { getGame, getGameIds, getRemoteGameIds } from "@/lib/db/games";
+import { getGame, getGameIds } from "@/lib/db/games";
 import { getTopScores } from "@/lib/db/scores";
 import { toScoreRows } from "@/lib/format";
-import { seededScores } from "@/lib/data";
 
 export async function generateStaticParams() {
   const ids = await getGameIds();
   return ids.map((id) => ({ id }));
 }
 
-// Los ids del catálogo se prerenderizan (juegos reales y mock); el resto (404) bloquea para devolver el código de estado 404 real.
+// Los ids del catálogo se prerenderizan; el resto (404) bloquea para devolver el código de estado 404 real.
 export const instant = false;
 
 export async function generateMetadata({
@@ -31,11 +30,7 @@ export default async function GameDetailPage({
   const game = await getGame(id);
   if (!game) notFound();
 
-  // Juegos reales: Top 10 de Supabase. Juegos mock: ranking de ejemplo.
-  const isReal = (await getRemoteGameIds()).includes(id);
-  const scores = isReal
-    ? toScoreRows(await getTopScores(id, 10))
-    : seededScores(id.length * 17 + 3, 10);
+  const scores = toScoreRows(await getTopScores(id, 10));
 
   return (
     <div className="av-detail fade-in">

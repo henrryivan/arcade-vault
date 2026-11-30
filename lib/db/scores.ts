@@ -2,7 +2,7 @@
 // Las lecturas se cachean con tags y se invalidan al guardar (ver lib/actions/scores.ts).
 // Si Supabase falla se registra el error y se devuelve una lista vacía: la app no se rompe (degradación).
 import { cacheTag } from "next/cache";
-import type { AccentColor } from "@/lib/data";
+import type { AccentColor } from "@/lib/types";
 import { createPublicClient } from "@/lib/supabase/public";
 
 export type ScoreEntry = {

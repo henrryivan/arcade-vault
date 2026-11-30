@@ -1,13 +1,7 @@
 // Capa de datos de juegos. Solo corre en servidor.
-// Catálogo híbrido (SPEC 06, etapa 1): primero los juegos de Supabase, después los mock
-// locales de `lib/data.ts` cuyo id no exista en Supabase.
+// El catálogo sale solo de Supabase (SPEC 06 y SPEC 10).
 import { cacheTag } from "next/cache";
-import {
-	GAMES as LOCAL_GAMES,
-	type AccentColor,
-	type Category,
-	type Game,
-} from "@/lib/data";
+import type { AccentColor, Category, Game } from "@/lib/types";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const CATEGORIES: readonly string[] = [
@@ -23,7 +17,7 @@ const COLORS: readonly string[] = [
 	"green",
 ] satisfies AccentColor[];
 
-/** Formatea el número de puntuaciones guardadas como en el mock: "0", "999", "1.2K". */
+/** Formatea el número de puntuaciones guardadas como en la interfaz: "0", "999", "1.2K". */
 function formatPlays(n: number): string {
 	if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
 	if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
@@ -71,20 +65,17 @@ async function fetchSupabaseGames(): Promise<Game[]> {
 	});
 }
 
-/** Juegos de Supabase seguidos de los mock locales que aún no existen allí. */
+/** Catálogo de Supabase. Si falla, registra el error y devuelve un catálogo vacío. */
 export async function getAllGames(): Promise<Game[]> {
-	let remote: Game[] = [];
 	try {
-		remote = await fetchSupabaseGames();
+		return await fetchSupabaseGames();
 	} catch (error) {
-		// La app no se rompe: degrada al catálogo local.
 		console.error(
 			"[db/games] No se pudieron leer los juegos de Supabase:",
 			error,
 		);
+		return [];
 	}
-	const remoteIds = new Set(remote.map((g) => g.id));
-	return [...remote, ...LOCAL_GAMES.filter((g) => !remoteIds.has(g.id))];
 }
 
 export async function getGame(id: string): Promise<Game | undefined> {
@@ -92,17 +83,8 @@ export async function getGame(id: string): Promise<Game | undefined> {
 	return games.find((g) => g.id === id);
 }
 
+/** Para `generateStaticParams`: NO traga el error, así un build con Supabase caído falla. */
 export async function getGameIds(): Promise<string[]> {
-	const games = await getAllGames();
+	const games = await fetchSupabaseGames();
 	return games.map((g) => g.id);
-}
-
-/** Ids de los juegos que viven en Supabase (con ranking real); el resto son mock. */
-export async function getRemoteGameIds(): Promise<string[]> {
-	try {
-		const remote = await fetchSupabaseGames();
-		return remote.map((g) => g.id);
-	} catch {
-		return [];
-	}
 }
