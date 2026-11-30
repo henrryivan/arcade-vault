@@ -16,7 +16,7 @@ Marcadores: `<id>` slug, `<TÍTULO>` título visible, `<CAT>`, `<color>`, `<shor
 
 ## Por qué existe este spec
 
-<2–4 frases: qué es el juego, que existe como proyecto aparte (líneas de `game.js`, dependencias, tamaño del canvas) y que se integra como juego nuevo e independiente de los mocks, con la receta de SPEC 05 (motor + canvas) y SPEC 06 (tabla `games` + `submit_score`). Mencionar el mock parecido, si lo hay, y que no se toca.>
+<2–4 frases: qué es el juego, que existe como proyecto aparte (líneas de `game.js`, dependencias, tamaño del canvas) y que se integra como juego nuevo e independiente, con la receta de SPEC 05 (motor + canvas) y SPEC 06 (tabla `games` + `submit_score`).>
 
 Por regla de `CLAUDE.md`, cualquier UI nueva (portada, ajustes de la pantalla CRT) se diseña con `/frontend-design`.
 
@@ -42,14 +42,12 @@ Por regla de `CLAUDE.md`, cualquier UI nueva (portada, ajustes de la pantalla CR
 | `components/games/<id>-canvas.tsx` | Nuevo                                        |
 | `lib/games/registry.ts`            | <Nuevo y migra `asteroids`                   | Registra `<id>`>         |
 | `components/game-player.tsx`       | <Pasa de ramificar por id a leer el registro | Sin ramas nuevas por id> |
-| `lib/data.ts`                      | Sin cambios (el juego vive en Supabase)      |
-| Juegos mock                        | Sin cambios                                  |
+| Otros juegos del catálogo          | Sin cambios                                  |
 
 **Fuera de alcance (para specs futuros):**
 
 - Controles táctiles.
 - Auth, anti-trampas, rate limiting y filtros de periodo.
-- Borrar o reemplazar el mock `<mock parecido>`.
 - <sonido / niveles extra / modos del original si se descartan>
 - Tests automatizados.
 
@@ -125,10 +123,10 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 ## Criterios de aceptación
 
 - [ ] `npm run build`, `npm run lint` y `npx tsc --noEmit` terminan sin errores ni warnings nuevos.
-- [ ] `games` contiene `<id>` además de las filas existentes, y `<id>` no está en `GAMES` de `lib/data.ts`; `get_advisors` sin avisos de seguridad nuevos.
+- [ ] `games` contiene `<id>` además de las filas existentes; `get_advisors` sin avisos de seguridad nuevos.
 - [ ] `submit_score` con datos válidos inserta una fila y rechaza juego inexistente, nombre de 2 o 21 caracteres, minúsculas, símbolos, espacios dobles o en los extremos, score negativo y score mayor que `<max_score>`; un `insert` directo con la clave publishable falla.
-- [ ] `/juegos` lista el juego con portada propia y el filtro `<CAT>` lo incluye; Inicio sigue mostrando 6 juegos.
-- [ ] `/juegos/<id>` y `/juegos/<id>/jugar` cargan; los mocks y `/juegos/inexistente` (404) se comportan como antes; `asteroids` sigue idéntico.
+- [ ] `/juegos` lista el juego con portada propia y el filtro `<CAT>` lo incluye; Inicio lo muestra entre sus tarjetas.
+- [ ] `/juegos/<id>` y `/juegos/<id>/jugar` cargan; `/juegos/inexistente` (404) se comporta como antes; `asteroids` sigue idéntico.
 - [ ] <criterios de jugabilidad con valores concretos: controles, puntos por acción, niveles, vidas, power-ups, condición de fin>
 - [ ] El HUD de la plataforma (Puntuación, Vidas, Nivel) coincide en todo momento con el HUD interno del canvas, y la página no hace scroll con las teclas del juego.
 - [ ] PAUSA congela simulación y temporizadores; REANUDAR continúa sin saltos; FIN abre el modal con la puntuación actual y detiene el juego; JUGAR DE NUEVO empieza con score 0.
@@ -144,9 +142,9 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 
 ## Decisiones
 
-- **Sí:** juego nuevo e independiente `<id>` / "<TÍTULO>", separado de <mock parecido>. Cada juego es una entrada propia aunque se parezcan.
-- **No:** reutilizar ni modificar el mock ni su portada.
-- **Sí:** el juego vive en la tabla `games` (seed por migración versionada con `supabase db push`), no en `lib/data.ts`.
+- **Sí:** juego nuevo e independiente `<id>` / "<TÍTULO>". Cada juego es una entrada propia aunque se parezca a otro.
+- **No:** reutilizar ni modificar otro juego del catálogo ni su portada.
+- **Sí:** el juego vive en la tabla `games` (seed por migración versionada con `supabase db push`).
 - **Sí:** motor TypeScript propio con callbacks hacia React, para que el HUD, la pausa y el modal de la plataforma lean el estado real.
 - **No:** `iframe` con el HTML original.
 - **Sí:** registro genérico de juegos (`lib/games/registry.ts`) en lugar de ramificar por `game.id` en `GamePlayer`. <Con este segundo juego real deja de ser abstracción prematura.>
@@ -170,7 +168,6 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de com
 
 - Controles táctiles.
 - Auth, anti-trampas, rate limiting y filtros de periodo.
-- Borrado o reemplazo de mocks.
 - Tests automatizados.
 - <otros>
 

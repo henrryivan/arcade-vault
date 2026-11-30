@@ -17,7 +17,7 @@ const COLORS: readonly string[] = [
 	"green",
 ] satisfies AccentColor[];
 
-/** Formatea el número de puntuaciones guardadas como en el mock: "0", "999", "1.2K". */
+/** Formatea el número de puntuaciones guardadas como en la interfaz: "0", "999", "1.2K". */
 function formatPlays(n: number): string {
 	if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
 	if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;

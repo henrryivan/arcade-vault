@@ -37,11 +37,11 @@ Motores ya portados (¿existe `registry.ts`?):
 ## Decisiones ya tomadas (no volver a preguntarlas)
 
 - **Salida**: un spec en `Borrador`, no código.
-- **Independencia**: cada juego portado es una entrada nueva e independiente (id propio, portada propia). Los mocks de `lib/data.ts` (`caida`, `bloque-buster`, `rocas`, …) **no se tocan** aunque se parezcan, igual que `asteroids` vs `rocas`.
-- **Fuente del catálogo**: el juego vive en la tabla `games` de Supabase (seed por migración). **No** se añade a `GAMES` en `lib/data.ts`.
+- **Independencia**: cada juego portado es una entrada nueva e independiente (id propio, portada propia). No se reutiliza ni se modifica otro juego del catálogo aunque se parezca.
+- **Fuente del catálogo**: el juego vive en la tabla `games` de Supabase (seed por migración). No hay catálogo local de respaldo en el código: todo juego del catálogo es un juego real.
 - **Registro genérico**: si `lib/games/registry.ts` no existe, el spec incluye el paso 0 que lo crea y migra `asteroids`. Si ya existe, el spec solo registra el juego nuevo.
 - **Infraestructura ya existente** (no se recrea en el spec): tablas `games` y `scores`, vista `game_stats`, RPC `submit_score`, RLS, `lib/db/*`, `lib/actions/scores.ts` (`submitScoreAction`), `lib/scores.ts` (nombre de 3 a 20 caracteres), estados vacíos del leaderboard.
-- **Fuera de alcance por defecto**: controles táctiles, Auth, anti-trampas, rate limiting, tests automatizados, borrar mocks.
+- **Fuera de alcance por defecto**: controles táctiles, Auth, anti-trampas, rate limiting, tests automatizados.
 
 ---
 
@@ -126,7 +126,7 @@ Informa de:
 - Nunca escribir código ni aplicar migraciones desde este skill; solo `specs/`.
 - Nunca marcar el spec como `Aprobado`.
 - Nunca inventar rutas, tablas ni funciones: lo que se cite existe (verificado en la Fase 1) o lo crea el propio spec.
-- No tocar mocks ni su portada.
+- No tocar otros juegos del catálogo ni sus portadas.
 - No recrear infraestructura de SPEC 06 (tablas, RPC, RLS): el spec solo añade el seed del juego.
 - No añadir claves `secret`/`service_role` ni políticas de `insert` públicas; la escritura va solo por `submit_score` vía `submitScoreAction`.
 - Cualquier UI nueva del spec (portada, ajustes CRT, HUD sin vidas) se asigna a `/frontend-design`.
