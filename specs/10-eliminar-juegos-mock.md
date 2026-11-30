@@ -1,6 +1,6 @@
 # SPEC 10 — Eliminar los juegos mock y limpiar el proyecto
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 02, SPEC 06, SPEC 09
 > **Date:** 2026-11-29
 > **Objective:** Eliminar los 8 juegos mock de `lib/data.ts` (que no funcionan) y todo el código, CSS y textos que existían solo para sostenerlos, dejando un catálogo con únicamente los 4 juegos reales de Supabase (`asteroids`, `tetris`, `arkanoid`, `snake`).
