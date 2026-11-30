@@ -2,12 +2,8 @@
 // Catálogo híbrido (SPEC 06, etapa 1): primero los juegos de Supabase, después los mock
 // locales de `lib/data.ts` cuyo id no exista en Supabase.
 import { cacheTag } from "next/cache";
-import {
-	GAMES as LOCAL_GAMES,
-	type AccentColor,
-	type Category,
-	type Game,
-} from "@/lib/data";
+import { GAMES as LOCAL_GAMES } from "@/lib/data";
+import type { AccentColor, Category, Game } from "@/lib/types";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const CATEGORIES: readonly string[] = [

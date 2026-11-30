@@ -9,7 +9,7 @@ import {
 	useState,
 } from "react";
 import { submitScoreAction } from "@/lib/actions/scores";
-import type { Game } from "@/lib/data";
+import type { Game } from "@/lib/types";
 import {
 	GAME_REGISTRY,
 	type GameHandle,

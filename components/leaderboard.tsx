@@ -1,4 +1,4 @@
-import type { ScoreRow } from "@/lib/data";
+import type { ScoreRow } from "@/lib/types";
 import { EmptyScores } from "./empty-scores";
 
 export function Leaderboard({ scores }: { scores: ScoreRow[] }) {

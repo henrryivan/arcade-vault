@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
-import type { Game } from "@/lib/data";
+import type { Game } from "@/lib/types";
 
 export function GameCard({ game }: { game: Game }) {
   const ref = useRef<HTMLAnchorElement>(null);

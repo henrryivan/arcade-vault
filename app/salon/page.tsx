@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HallOfFame } from "@/components/hall-of-fame";
-import type { ScoreRow } from "@/lib/data";
+import type { ScoreRow } from "@/lib/types";
 import { getAllGames, getRemoteGameIds } from "@/lib/db/games";
 import { getTopScores } from "@/lib/db/scores";
 import { toScoreRows } from "@/lib/format";
