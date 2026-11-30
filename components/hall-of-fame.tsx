@@ -1,31 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { seededScores } from "@/lib/data";
+import { useState } from "react";
 import type { Game, ScoreRow } from "@/lib/types";
 import { EmptyCatalog } from "./empty-catalog";
 import { EmptyScores } from "./empty-scores";
-import { useSession } from "@/lib/session";
 
 export function HallOfFame({
 	games,
 	realScores,
 }: {
 	games: Game[];
-	/** Ranking real por id de juego. Si el id no está aquí, el juego es mock. */
+	/** Ranking real (Top 10) por id de juego. */
 	realScores: Record<string, ScoreRow[]>;
 }) {
-	const { user } = useSession();
 	const [tab, setTab] = useState(games[0]?.id ?? "");
-	const isReal = tab in realScores;
-	const rows = useMemo(
-		() => realScores[tab] ?? seededScores(tab.length * 23 + 7, 12),
-		[realScores, tab],
-	);
-	const game = games.find((g) => g.id === tab) ?? games[0];
-	const youRank = 8 + (tab.length % 4);
-	const youScore = (rows[5]?.score ?? 0) - 2400;
+	const rows = realScores[tab] ?? [];
 
 	if (games.length === 0) {
 		return (
@@ -146,42 +136,6 @@ export function HallOfFame({
 						<div className="dt">{r.date}</div>
 					</div>
 				))}
-				{user && !isReal && (
-					<>
-						<div className="tr you-label">
-							▸ TU MEJOR MARCA EN {game.title}
-						</div>
-						<div
-							className="tr you"
-							style={{
-								animationDelay: `${rows.length * 50 + 50}ms`,
-							}}
-						>
-							<div
-								className="rk"
-								style={{ color: "var(--yellow)" }}
-							>
-								#{String(youRank).padStart(2, "0")}
-							</div>
-							<div
-								className="pl"
-								style={{ color: "var(--yellow)" }}
-							>
-								{user.name}
-							</div>
-							<div
-								className="sc"
-								style={{
-									color: "var(--yellow)",
-									textShadow: "0 0 6px rgba(245,255,0,0.5)",
-								}}
-							>
-								{(youScore || 9999).toLocaleString("es-ES")}
-							</div>
-							<div className="dt">11/05/2026</div>
-						</div>
-					</>
-				)}
 			</div>
 
 			<div style={{ textAlign: "center", marginTop: 32 }}>
