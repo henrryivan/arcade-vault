@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { seededScores } from "@/lib/data";
 import type { Game, ScoreRow } from "@/lib/types";
+import { EmptyCatalog } from "./empty-catalog";
 import { EmptyScores } from "./empty-scores";
 import { useSession } from "@/lib/session";
 
@@ -16,7 +17,7 @@ export function HallOfFame({
 	realScores: Record<string, ScoreRow[]>;
 }) {
 	const { user } = useSession();
-	const [tab, setTab] = useState(games[0].id);
+	const [tab, setTab] = useState(games[0]?.id ?? "");
 	const isReal = tab in realScores;
 	const rows = useMemo(
 		() => realScores[tab] ?? seededScores(tab.length * 23 + 7, 12),
@@ -25,6 +26,17 @@ export function HallOfFame({
 	const game = games.find((g) => g.id === tab) ?? games[0];
 	const youRank = 8 + (tab.length % 4);
 	const youScore = (rows[5]?.score ?? 0) - 2400;
+
+	if (games.length === 0) {
+		return (
+			<div className="av-hall fade-in">
+				<div className="hall-head">
+					<h1>SALÓN DE LA FAMA</h1>
+				</div>
+				<EmptyCatalog />
+			</div>
+		);
+	}
 
 	return (
 		<div className="av-hall fade-in">

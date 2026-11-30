@@ -2392,6 +2392,48 @@ a {
 	padding-top: 14px;
 }
 
+/* ===== EMPTY CATALOG: ranuras de cartucho vacías ===== */
+.empty-catalog {
+	grid-column: 1 / -1;
+	max-width: 520px;
+	margin: 40px auto;
+	padding: 40px 24px;
+	text-align: center;
+	border: 1px dashed var(--line-2);
+}
+.ec-slots {
+	display: flex;
+	justify-content: center;
+	gap: 10px;
+	margin-bottom: 24px;
+}
+.ec-slots span {
+	width: 28px;
+	height: 40px;
+	border: 1px dashed var(--ink-faint);
+	opacity: 0.6;
+}
+.ec-slots span:nth-child(2) {
+	opacity: 0.4;
+}
+.ec-slots span:nth-child(3) {
+	opacity: 0.25;
+}
+.ec-slots span:nth-child(4) {
+	opacity: 0.12;
+}
+.ec-title {
+	margin: 0;
+	font-size: 13px;
+	letter-spacing: 0.14em;
+	color: var(--magenta);
+}
+.ec-sub {
+	margin: 14px auto 0;
+	max-width: 36ch;
+	color: var(--ink-dim);
+}
+
 /* ===== ABOUT PAGE ===== */
 .about {
 	position: relative;

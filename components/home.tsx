@@ -12,6 +12,7 @@ import {
 import type { Game } from "@/lib/types";
 import type { RecentScoreEntry, ScoreEntry } from "@/lib/db/scores";
 import { formatDateTime } from "@/lib/format";
+import { EmptyCatalog } from "./empty-catalog";
 import { EmptyScores } from "./empty-scores";
 
 const fmt = (n: number) => n.toLocaleString("es-ES");
@@ -325,11 +326,15 @@ export function Home({
 					color="cyan"
 					title="JUEGOS DISPONIBLES AHORA"
 				/>
-				<div className="mini-rail">
-					{games.map((g) => (
-						<MiniCard key={g.id} game={g} />
-					))}
-				</div>
+				{games.length === 0 ? (
+					<EmptyCatalog />
+				) : (
+					<div className="mini-rail">
+						{games.map((g) => (
+							<MiniCard key={g.id} game={g} />
+						))}
+					</div>
+				)}
 				<div style={{ textAlign: "center", marginTop: 24 }}>
 					<Link href="/juegos" className="btn lg">
 						VER TODOS LOS JUEGOS →

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CATS, type Game } from "@/lib/types";
+import { EmptyCatalog } from "./empty-catalog";
 import { GameCard } from "./game-card";
 
 export function Library({ games }: { games: Game[] }) {
@@ -56,7 +57,8 @@ export function Library({ games }: { games: Game[] }) {
 				{filtered.map((g) => (
 					<GameCard key={g.id} game={g} />
 				))}
-				{filtered.length === 0 && (
+				{games.length === 0 && <EmptyCatalog />}
+				{games.length > 0 && filtered.length === 0 && (
 					<div
 						style={{
 							gridColumn: "1 / -1",
