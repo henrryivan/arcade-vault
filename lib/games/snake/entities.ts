@@ -150,6 +150,11 @@ export function drawBoard(ctx: CanvasRenderingContext2D): void {
 		ctx.lineTo(WIDTH, r * CELL + 0.5);
 	}
 	ctx.stroke();
+
+	// Borde del tablero: las paredes son mortales, así que se marcan.
+	ctx.strokeStyle = "rgba(245, 255, 0, 0.4)";
+	ctx.lineWidth = 3;
+	ctx.strokeRect(1.5, 1.5, WIDTH - 3, HEIGHT - 3);
 }
 
 function roundedRect(
@@ -182,7 +187,7 @@ export function drawSnake(
 		const x = col * CELL + 2;
 		const y = row * CELL + 2;
 		const size = CELL - 4;
-		const alpha = 1 - 0.65 * (i / last);
+		const alpha = 1 - 0.45 * (i / last);
 
 		ctx.globalAlpha = alpha;
 		ctx.fillStyle = "#f5ff00";
@@ -227,6 +232,10 @@ export function drawFruit(
 	const dh = sprite.h * scale;
 	const dx = fruit.col * CELL + (CELL - dw) / 2;
 	const dy = fruit.row * CELL + (CELL - dh) / 2;
+	// Halo suave para que las frutas oscuras no se pierdan sobre el tablero.
+	ctx.save();
+	ctx.shadowColor = "rgba(245, 255, 0, 0.55)";
+	ctx.shadowBlur = 12;
 	ctx.drawImage(
 		image,
 		sprite.x,
@@ -238,4 +247,5 @@ export function drawFruit(
 		dw,
 		dh,
 	);
+	ctx.restore();
 }
