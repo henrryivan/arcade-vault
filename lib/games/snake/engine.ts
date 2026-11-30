@@ -1,0 +1,303 @@
+import {
+	COLS,
+	DIRECTION_VECTORS,
+	FRUITS_URL,
+	HEIGHT,
+	MAX_QUEUED_TURNS,
+	OPPOSITE,
+	ROWS,
+	START_DIRECTION,
+	WIDTH,
+	createSnake,
+	drawBoard,
+	drawFruit,
+	drawSnake,
+	levelFor,
+	pointsPerFruit,
+	spawnFruit,
+	stepMs,
+	type Direction,
+	type Fruit,
+	type Snake,
+} from "./entities";
+import type { SnakeCallbacks, SnakeGame, SnakeSnapshot } from "./types";
+
+type Status = "running" | "paused" | "stopped";
+
+// Teclas de giro (flechas y WASD). `e.key` se normaliza a minúsculas para las letras.
+const KEY_DIRECTIONS: Record<string, Direction> = {
+	arrowup: "up",
+	arrowdown: "down",
+	arrowleft: "left",
+	arrowright: "right",
+	w: "up",
+	s: "down",
+	a: "left",
+	d: "right",
+};
+
+function isTextField(target: EventTarget | null) {
+	if (!(target instanceof HTMLElement)) return false;
+	return (
+		target.tagName === "INPUT" ||
+		target.tagName === "TEXTAREA" ||
+		target.isContentEditable
+	);
+}
+
+export function createSnakeGame(
+	canvas: HTMLCanvasElement,
+	callbacks: SnakeCallbacks,
+): SnakeGame {
+	canvas.width = WIDTH;
+	canvas.height = HEIGHT;
+
+	const context = canvas.getContext("2d");
+	if (!context) {
+		// Sin contexto 2D no hay juego; devolvemos una instancia inerte.
+		const noop = () => {};
+		return {
+			pause: noop,
+			resume: noop,
+			restart: noop,
+			stop: noop,
+			destroy: noop,
+		};
+	}
+	const ctx: CanvasRenderingContext2D = context;
+
+	// ── Estado (todo dentro de la instancia) ────────────────────────────────────
+	let snake: Snake = createSnake();
+	let direction: Direction = START_DIRECTION; // dirección del último paso
+	let turnQueue: Direction[] = [];
+	let fruit: Fruit | null = null;
+	let score = 0;
+	let fruits = 0;
+	let level = 1;
+	let accumulator = 0; // ms acumulados hacia el siguiente paso
+	let gameOverSent = false;
+
+	let status: Status = "running";
+	let rafId: number | null = null;
+	let lastTime: number | null = null;
+	let destroyed = false;
+	let loaded = false; // fruits.png está listo
+
+	let lastEmitted: SnakeSnapshot | null = null;
+
+	// ── Assets ──────────────────────────────────────────────────────────────────
+	const sprites = new Image();
+
+	// ── Notificación a React ────────────────────────────────────────────────────
+	const snapshot = (): SnakeSnapshot => ({ score, fruits, level });
+
+	const notify = () => {
+		if (
+			!lastEmitted ||
+			lastEmitted.score !== score ||
+			lastEmitted.fruits !== fruits ||
+			lastEmitted.level !== level
+		) {
+			lastEmitted = snapshot();
+			callbacks.onChange(lastEmitted);
+		}
+	};
+
+	// ── Lógica ──────────────────────────────────────────────────────────────────
+	function initGame() {
+		snake = createSnake();
+		direction = START_DIRECTION;
+		turnQueue = [];
+		score = 0;
+		fruits = 0;
+		level = 1;
+		accumulator = 0;
+		gameOverSent = false;
+		fruit = spawnFruit(snake);
+	}
+
+	// Única vía de salida (choque o tablero lleno): solo emite una vez y deja de simular.
+	function finish() {
+		if (gameOverSent) return;
+		gameOverSent = true;
+		status = "stopped";
+		turnQueue = [];
+		cancelLoop();
+		notify(); // HUD y modal ven la puntuación final correcta
+		draw();
+		callbacks.onGameOver(snapshot());
+	}
+
+	// Avanza la serpiente una celda.
+	function step() {
+		if (turnQueue.length > 0) direction = turnQueue.shift() as Direction;
+
+		const { dc, dr } = DIRECTION_VECTORS[direction];
+		const head = snake[0];
+		const next = { col: head.col + dc, row: head.row + dr };
+
+		// Pared
+		if (
+			next.col < 0 ||
+			next.col >= COLS ||
+			next.row < 0 ||
+			next.row >= ROWS
+		) {
+			finish();
+			return;
+		}
+
+		const eating =
+			fruit !== null && fruit.col === next.col && fruit.row === next.row;
+
+		// Cuerpo: si no come, la cola se retira en este paso y no cuenta como obstáculo.
+		const bodyEnd = eating ? snake.length : snake.length - 1;
+		for (let i = 0; i < bodyEnd; i++) {
+			if (snake[i].col === next.col && snake[i].row === next.row) {
+				finish();
+				return;
+			}
+		}
+
+		snake.unshift(next);
+
+		if (!eating) {
+			snake.pop();
+			return;
+		}
+
+		// Los puntos usan el nivel vigente antes de comer.
+		score += pointsPerFruit(level);
+		fruits += 1;
+		level = levelFor(fruits);
+		fruit = spawnFruit(snake);
+		if (fruit === null) finish(); // tablero lleno: victoria
+	}
+
+	function update(dtMs: number) {
+		accumulator += dtMs;
+		while (!gameOverSent && accumulator >= stepMs(level)) {
+			accumulator -= stepMs(level);
+			step();
+		}
+	}
+
+	// ── Dibujo ──────────────────────────────────────────────────────────────────
+	function draw() {
+		drawBoard(ctx);
+		if (!loaded) return;
+		if (fruit) drawFruit(ctx, sprites, fruit);
+		drawSnake(ctx, snake, direction);
+	}
+
+	// ── Input ───────────────────────────────────────────────────────────────────
+	function queueTurn(next: Direction) {
+		if (turnQueue.length >= MAX_QUEUED_TURNS) return;
+		// Se compara con la última dirección encolada (o la actual si la cola está vacía).
+		const reference = turnQueue.length
+			? turnQueue[turnQueue.length - 1]
+			: direction;
+		if (next === reference || next === OPPOSITE[reference]) return;
+		turnQueue.push(next);
+	}
+
+	const onKeyDown = (e: KeyboardEvent) => {
+		if (status === "stopped" || isTextField(e.target)) return;
+		if (e.ctrlKey || e.metaKey || e.altKey) return;
+		const next = KEY_DIRECTIONS[e.key.toLowerCase()];
+		if (!next) return;
+		e.preventDefault();
+		if (status !== "running" || !loaded) return;
+		queueTurn(next);
+		notify();
+	};
+
+	window.addEventListener("keydown", onKeyDown);
+
+	// ── Bucle principal ─────────────────────────────────────────────────────────
+	function cancelLoop() {
+		if (rafId !== null) {
+			cancelAnimationFrame(rafId);
+			rafId = null;
+		}
+	}
+
+	function startLoop() {
+		cancelLoop();
+		lastTime = null; // el primer frame tras pausa/arranque tiene dt = 0
+		rafId = requestAnimationFrame(loop);
+	}
+
+	function loop(ts: number) {
+		rafId = null;
+		if (status !== "running" || !loaded) return;
+
+		// dt limitado a 50 ms: una pestaña en segundo plano no provoca saltos.
+		const dt = lastTime === null ? 0 : Math.min(ts - lastTime, 50);
+		lastTime = ts;
+		update(dt);
+
+		if (gameOverSent) return; // finish() ya notificó, dibujó y emitió onGameOver
+		notify();
+		draw();
+		rafId = requestAnimationFrame(loop);
+	}
+
+	// ── API pública ─────────────────────────────────────────────────────────────
+	function pause() {
+		if (status !== "running") return;
+		status = "paused";
+		cancelLoop(); // el acumulador y la cola de giros se conservan
+	}
+
+	function resume() {
+		if (status !== "paused") return;
+		status = "running";
+		if (loaded) startLoop();
+	}
+
+	function stop() {
+		if (status === "stopped") return;
+		status = "stopped";
+		turnQueue = [];
+		cancelLoop();
+	}
+
+	function restart() {
+		if (destroyed) return;
+		cancelLoop();
+		initGame();
+		status = "running";
+		notify();
+		draw();
+		if (loaded) startLoop();
+	}
+
+	function destroy() {
+		destroyed = true;
+		status = "stopped";
+		turnQueue = [];
+		cancelLoop();
+		window.removeEventListener("keydown", onKeyDown);
+		sprites.onload = null;
+		sprites.onerror = null;
+	}
+
+	// ── Arranque ────────────────────────────────────────────────────────────────
+	// No se simula ni se dibuja nada hasta que fruits.png carga; si falla, queda inerte.
+	sprites.onload = () => {
+		if (destroyed) return;
+		loaded = true;
+		draw();
+		if (status === "running") startLoop();
+	};
+	sprites.onerror = () => {
+		console.error("[snake] No se pudo cargar el spritesheet:", FRUITS_URL);
+	};
+	initGame();
+	notify();
+	draw(); // solo el tablero hasta que el spritesheet cargue
+	sprites.src = FRUITS_URL;
+
+	return { pause, resume, restart, stop, destroy };
+}
