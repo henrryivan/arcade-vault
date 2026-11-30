@@ -1,13 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { submitScoreAction } from "@/lib/actions/scores";
 import type { Game } from "@/lib/types";
 import {
@@ -25,12 +19,9 @@ import { useSession } from "@/lib/session";
 
 export function GamePlayer({ game }: { game: Game }) {
 	const { user } = useSession();
-	// Un juego registrado es real: su estado viene del motor, no del mock.
-	const registered = GAME_REGISTRY[game.id] as
-		(typeof GAME_REGISTRY)[string] | undefined;
-	const isReal = registered !== undefined;
+	// La página /jugar garantiza que el juego está en GAME_REGISTRY.
+	const registered = GAME_REGISTRY[game.id];
 	const gameRef = useRef<GameHandle>(null);
-	// El render inicial usa score = 0; el intervalo solo corre en el cliente.
 	const [score, setScore] = useState(0);
 	const [lives, setLives] = useState(3);
 	const [lines, setLines] = useState(0);
@@ -38,11 +29,8 @@ export function GamePlayer({ game }: { game: Game }) {
 	const [engineLevel, setEngineLevel] = useState(1);
 	const [paused, setPaused] = useState(false);
 	const [over, setOver] = useState(false);
-	// La sesión se lee tras el montaje, así que el nombre editado a mano
-	// tiene prioridad y, si no, se usa el del usuario (o INVITADO).
-	const [editedName, setEditedName] = useState<string | null>(null);
 	const [saved, setSaved] = useState(false);
-	// Todo juego registrado guarda de verdad: nombre de 3 a 20 caracteres y estado del envío.
+	// Nombre de 3 a 20 caracteres y estado del envío de la puntuación.
 	const [initials, setInitials] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
@@ -69,9 +57,9 @@ export function GamePlayer({ game }: { game: Game }) {
 		};
 	}, []);
 
-	const name = editedName ?? user?.name ?? "INVITADO";
-	// Mock: sube un nivel cada 2.500 puntos. Juego real: el nivel lo da el motor.
-	const level = isReal ? engineLevel : 1 + Math.floor(score / 2500);
+	// La sesión se lee tras el montaje; sin usuario se muestra INVITADO.
+	const name = user?.name ?? "INVITADO";
+	const level = engineLevel;
 
 	const applySnapshot = useCallback((s: GameStats) => {
 		setScore(s.score);
@@ -89,26 +77,15 @@ export function GamePlayer({ game }: { game: Game }) {
 		[applySnapshot],
 	);
 
-	useEffect(() => {
-		if (isReal || over || paused) return;
-		const t = setInterval(
-			() => setScore((s) => s + Math.floor(10 + Math.random() * 90)),
-			220,
-		);
-		return () => clearInterval(t);
-	}, [isReal, over, paused]);
-
 	const togglePause = () => {
 		const next = !paused;
 		setPaused(next);
-		if (isReal) {
-			if (next) gameRef.current?.pause();
-			else gameRef.current?.resume();
-		}
+		if (next) gameRef.current?.pause();
+		else gameRef.current?.resume();
 	};
 
 	const finish = () => {
-		if (isReal) gameRef.current?.stop();
+		gameRef.current?.stop();
 		setOver(true);
 	};
 
@@ -123,7 +100,7 @@ export function GamePlayer({ game }: { game: Game }) {
 		setSaved(false);
 		setInitials("");
 		setSaveError(null);
-		if (isReal) gameRef.current?.restart();
+		gameRef.current?.restart();
 	};
 
 	const saveScore = async () => {
@@ -169,14 +146,14 @@ export function GamePlayer({ game }: { game: Game }) {
 						<div className="l">Puntuación</div>
 						<div className="v">{score.toLocaleString("es-ES")}</div>
 					</div>
-					{registered?.stat === "lines" ? (
+					{registered.stat === "lines" ? (
 						<div className="hud-stat lines">
 							<div className="l">Líneas</div>
 							<div className="v">
 								{lines.toLocaleString("es-ES")}
 							</div>
 						</div>
-					) : registered?.stat === "fruits" ? (
+					) : registered.stat === "fruits" ? (
 						<div className="hud-stat fruits">
 							<div className="l">Frutas</div>
 							<div className="v">
@@ -221,21 +198,11 @@ export function GamePlayer({ game }: { game: Game }) {
 
 			<div className="crt">
 				<div className="crt-screen">
-					{registered ? (
-						<registered.Canvas
-							ref={gameRef}
-							onChange={applySnapshot}
-							onGameOver={handleGameOver}
-						/>
-					) : (
-						<div className="game-arena">
-							<div className="grid-floor"></div>
-							<div className="enemy e1"></div>
-							<div className="enemy e2"></div>
-							<div className="enemy e3"></div>
-							<div className="player-ship"></div>
-						</div>
-					)}
+					<registered.Canvas
+						ref={gameRef}
+						onChange={applySnapshot}
+						onGameOver={handleGameOver}
+					/>
 					{paused && (
 						<div
 							className="crt-content"
@@ -286,88 +253,62 @@ export function GamePlayer({ game }: { game: Game }) {
 						{!saved ? (
 							<>
 								<div className="input-row">
-									{isReal ? (
-										<input
-											className="initials"
-											value={initials}
-											onChange={(e) => {
-												// Se permite teclear espacios (sin trim), pero nunca al inicio ni dobles.
-												setInitials(
-													e.target.value
-														.replace(
-															/[^a-zA-Z0-9 _-]/g,
-															"",
-														)
-														.toUpperCase()
-														.replace(/^ +/, "")
-														.replace(/ {2,}/g, " ")
-														.slice(0, INITIALS_MAX),
-												);
-												setSaveError(null);
-											}}
-											onKeyDown={(e) => {
-												if (e.key === "Enter")
-													saveScore();
-											}}
-											placeholder="TU NOMBRE"
-											maxLength={INITIALS_MAX}
-											autoComplete="off"
-											autoCapitalize="characters"
-											spellCheck={false}
-											disabled={saving}
-											aria-label={`Tu nombre (${INITIALS_MIN} a ${INITIALS_MAX} caracteres)`}
-											aria-invalid={
-												saveError ? true : undefined
-											}
-											aria-describedby={
-												saveError
-													? "save-error"
-													: undefined
-											}
-										/>
-									) : (
-										<input
-											value={name}
-											onChange={(e) =>
-												setEditedName(
-													e.target.value
-														.toUpperCase()
-														.slice(0, 10),
-												)
-											}
-											placeholder="TUS INICIALES"
-											aria-label="Tus iniciales"
-										/>
-									)}
-									{isReal ? (
-										<button
-											type="button"
-											className="btn yellow"
-											onClick={saveScore}
-											disabled={saving}
-											aria-busy={saving}
-										>
-											{saving
-												? "GUARDANDO…"
-												: saveError &&
-													  isValidInitials(
-															normalizeInitials(
-																initials,
-															),
-													  )
-													? "REINTENTAR"
-													: "GUARDAR PUNTUACIÓN"}
-										</button>
-									) : (
-										// Mock: solo confirma visualmente, no persiste nada.
-										<button
-											type="button"
-											className="btn yellow"
-											onClick={() => setSaved(true)}
-										>
-											GUARDAR PUNTUACIÓN
-										</button>
-									)}
+									<input
+										className="initials"
+										value={initials}
+										onChange={(e) => {
+											// Se permite teclear espacios (sin trim), pero nunca al inicio ni dobles.
+											setInitials(
+												e.target.value
+													.replace(
+														/[^a-zA-Z0-9 _-]/g,
+														"",
+													)
+													.toUpperCase()
+													.replace(/^ +/, "")
+													.replace(/ {2,}/g, " ")
+													.slice(0, INITIALS_MAX),
+											);
+											setSaveError(null);
+										}}
+										onKeyDown={(e) => {
+											if (e.key === "Enter")
+												saveScore();
+										}}
+										placeholder="TU NOMBRE"
+										maxLength={INITIALS_MAX}
+										autoComplete="off"
+										autoCapitalize="characters"
+										spellCheck={false}
+										disabled={saving}
+										aria-label={`Tu nombre (${INITIALS_MIN} a ${INITIALS_MAX} caracteres)`}
+										aria-invalid={
+											saveError ? true : undefined
+										}
+										aria-describedby={
+											saveError
+												? "save-error"
+												: undefined
+										}
+									/>
+									<button
+										type="button"
+										className="btn yellow"
+										onClick={saveScore}
+										disabled={saving}
+										aria-busy={saving}
+									>
+										{saving
+											? "GUARDANDO…"
+											: saveError &&
+												  isValidInitials(
+														normalizeInitials(
+															initials,
+														),
+												  )
+												? "REINTENTAR"
+												: "GUARDAR PUNTUACIÓN"}
+									</button>
 								</div>
 								{saveError && (
 									<div

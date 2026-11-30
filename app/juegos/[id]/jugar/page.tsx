@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { GamePlayer } from "@/components/game-player";
 import { getGame, getGameIds } from "@/lib/db/games";
+import { GAME_REGISTRY } from "@/lib/games/registry";
 
 export async function generateStaticParams() {
   const ids = await getGameIds();
@@ -25,7 +26,8 @@ export default async function PlayPage({
 }: PageProps<"/juegos/[id]/jugar">) {
   const { id } = await params;
   const game = await getGame(id);
-  if (!game) notFound();
+  // Un juego sin motor registrado no se puede jugar.
+  if (!game || !(game.id in GAME_REGISTRY)) notFound();
 
   return <GamePlayer game={game} />;
 }
