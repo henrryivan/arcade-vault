@@ -2,12 +2,14 @@ import type { ComponentType, Ref } from "react";
 import { AsteroidsCanvas } from "@/components/games/asteroids-canvas";
 import { TetrisCanvas } from "@/components/games/tetris-canvas";
 import { ArkanoidCanvas } from "@/components/games/arkanoid-canvas";
+import { SnakeCanvas } from "@/components/games/snake-canvas";
 
 export type GameStats = {
 	score: number;
 	level: number;
 	lives?: number; // Asteroides, Arkanoid
 	lines?: number; // Tetris
+	fruits?: number; // Snake
 };
 
 export type GameHandle = {
@@ -25,11 +27,12 @@ export type GameCanvasProps = {
 
 export type RegisteredGame = {
 	Canvas: ComponentType<GameCanvasProps>;
-	stat: "lives" | "lines"; // tercera estadística del HUD de plataforma
+	stat: "lives" | "lines" | "fruits"; // tercera estadística del HUD de plataforma
 };
 
 export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 	asteroids: { Canvas: AsteroidsCanvas, stat: "lives" },
 	tetris: { Canvas: TetrisCanvas, stat: "lines" },
 	arkanoid: { Canvas: ArkanoidCanvas, stat: "lives" },
+	snake: { Canvas: SnakeCanvas, stat: "fruits" },
 };
