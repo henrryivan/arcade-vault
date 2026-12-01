@@ -64,6 +64,7 @@ Las skills del proyecto están en `.claude/skills/` (`.agents/skills/` replica `
 ## Agentes
 
 - `game-planner` (`.claude/agents/game-planner.md`): decide qué juego encaja a continuación. Mantiene memoria de proyecto en `.claude/agent-memory/game-planner/` y el TO DO de sugerencias en `references/game-suggestions.md` (única excepción a "no editar `references/`"). No escribe código ni specs.
+- `game-jam` (`.claude/agents/game-jam.md`): recibe un tema, inventa un juego original y escribe ≥2 specs completos en `Borrador` en `specs/game-jam/<game-id>/` (`01-juego-<id>.md` base + ampliaciones), siguiendo el formato de los specs 07–09 y un checklist anti-errores. Memoria en `.claude/agent-memory/game-jam/`. Esos specs son borradores fuera de la numeración global: tras aprobarlos se mueven a `specs/NN-…`. No escribe código.
 
 ## Hooks
 
