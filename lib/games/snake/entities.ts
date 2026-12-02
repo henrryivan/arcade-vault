@@ -1,6 +1,8 @@
 // Entidades y constantes de Snake (SPEC 09). No hay proyecto de referencia: las reglas
 // las define el spec; el atlas de frutas es `references/source-assets/snake-assets/sprites.js`.
 // Sin globales ni acceso a `document`: el contexto 2D y la imagen llegan como parámetros.
+// Los colores salen de la paleta del skin activo (./skins.ts).
+import type { SnakePalette } from "./skins";
 
 export type Direction = "up" | "down" | "left" | "right";
 
@@ -134,11 +136,15 @@ export function spawnFruit(
 }
 
 // ── Dibujo ────────────────────────────────────────────────────────────────────
-export function drawBoard(ctx: CanvasRenderingContext2D): void {
-	ctx.fillStyle = "#070600";
+export function drawBoard(
+	ctx: CanvasRenderingContext2D,
+	palette: SnakePalette,
+): void {
+	ctx.shadowBlur = 0;
+	ctx.fillStyle = palette.bg;
 	ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-	ctx.strokeStyle = "rgba(245, 255, 0, 0.07)";
+	ctx.strokeStyle = palette.grid;
 	ctx.lineWidth = 1;
 	ctx.beginPath();
 	for (let c = 1; c < COLS; c++) {
@@ -152,7 +158,7 @@ export function drawBoard(ctx: CanvasRenderingContext2D): void {
 	ctx.stroke();
 
 	// Borde del tablero: las paredes son mortales, así que se marcan.
-	ctx.strokeStyle = "rgba(245, 255, 0, 0.4)";
+	ctx.strokeStyle = palette.border;
 	ctx.lineWidth = 3;
 	ctx.strokeRect(1.5, 1.5, WIDTH - 3, HEIGHT - 3);
 }
@@ -174,11 +180,12 @@ function roundedRect(
 	ctx.closePath();
 }
 
-// Cuerpo amarillo que se apaga hacia la cola; la cabeza lleva ojos según la dirección.
+// Cuerpo que se apaga hacia la cola; la cabeza lleva ojos según la dirección.
 export function drawSnake(
 	ctx: CanvasRenderingContext2D,
 	snake: Snake,
 	direction: Direction,
+	palette: SnakePalette,
 ): void {
 	const last = Math.max(snake.length - 1, 1);
 
@@ -189,13 +196,18 @@ export function drawSnake(
 		const size = CELL - 4;
 		const alpha = 1 - 0.45 * (i / last);
 
+		const color = i === 0 ? palette.head : palette.body;
+
 		ctx.globalAlpha = alpha;
-		ctx.fillStyle = "#f5ff00";
-		roundedRect(ctx, x, y, size, size, 6);
+		ctx.fillStyle = color;
+		ctx.shadowColor = color;
+		ctx.shadowBlur = palette.glow;
+		roundedRect(ctx, x, y, size, size, palette.radius);
 		ctx.fill();
+		ctx.shadowBlur = 0;
 
 		if (i > 0) {
-			ctx.fillStyle = "rgba(58, 48, 0, 0.35)";
+			ctx.fillStyle = palette.bodyInner;
 			roundedRect(ctx, x + 10, y + 10, size - 20, size - 20, 3);
 			ctx.fill();
 		}
@@ -209,7 +221,7 @@ export function drawSnake(
 	const { dc, dr } = DIRECTION_VECTORS[direction];
 	const eyeForward = 5;
 	const eyeSide = 7;
-	ctx.fillStyle = "#0a0800";
+	ctx.fillStyle = palette.eyes;
 	for (const side of [-1, 1]) {
 		const ex = cx + dc * eyeForward + -dr * side * eyeSide;
 		const ey = cy + dr * eyeForward + dc * side * eyeSide;
@@ -222,6 +234,7 @@ export function drawFruit(
 	ctx: CanvasRenderingContext2D,
 	image: HTMLImageElement,
 	fruit: Fruit,
+	palette: SnakePalette,
 ): void {
 	const sprite = FRUIT_SPRITES[fruit.sprite];
 	const scale = Math.min(
@@ -234,8 +247,8 @@ export function drawFruit(
 	const dy = fruit.row * CELL + (CELL - dh) / 2;
 	// Halo suave para que las frutas oscuras no se pierdan sobre el tablero.
 	ctx.save();
-	ctx.shadowColor = "rgba(245, 255, 0, 0.55)";
-	ctx.shadowBlur = 12;
+	ctx.shadowColor = palette.fruitHalo;
+	ctx.shadowBlur = palette.fruitHaloBlur;
 	ctx.drawImage(
 		image,
 		sprite.x,

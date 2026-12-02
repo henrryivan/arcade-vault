@@ -1,14 +1,9 @@
 import {
 	BLOCK,
-	BOARD_BG,
 	BOARD_X,
 	BOARD_Y,
-	BORDER_COLOR,
-	CANVAS_BG,
 	COLS,
-	CONTROL_COLOR,
 	HEIGHT,
-	LABEL_COLOR,
 	LINE_SCORES,
 	NEXT_BLOCK,
 	NEXT_X,
@@ -16,7 +11,6 @@ import {
 	PANEL_W,
 	PANEL_X,
 	ROWS,
-	VALUE_COLOR,
 	WIDTH,
 	createBoard,
 	drawBlock,
@@ -27,6 +21,8 @@ import {
 	type Piece,
 	type Shape,
 } from "./entities";
+import { TETRIS_SKINS } from "./skins";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type { TetrisCallbacks, TetrisGame, TetrisSnapshot } from "./types";
 
 type Status = "running" | "paused" | "stopped";
@@ -60,6 +56,7 @@ function isTextField(target: EventTarget | null) {
 export function createTetrisGame(
 	canvas: HTMLCanvasElement,
 	callbacks: TetrisCallbacks,
+	initialSkin: SkinId = DEFAULT_SKIN,
 ): TetrisGame {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
@@ -73,6 +70,7 @@ export function createTetrisGame(
 			resume: noop,
 			restart: noop,
 			stop: noop,
+			setSkin: noop,
 			destroy: noop,
 		};
 	}
@@ -88,6 +86,7 @@ export function createTetrisGame(
 	let dropInterval = 1000;
 	let over = false; // la pieza nueva colisionó al aparecer
 	let gameOverSent = false;
+	let palette = TETRIS_SKINS[initialSkin];
 
 	let status: Status = "running";
 	let rafId: number | null = null;
@@ -214,9 +213,9 @@ export function createTetrisGame(
 	function drawPanel(c: CanvasRenderingContext2D) {
 		const px = PANEL_X + 20;
 
-		c.fillStyle = BOARD_BG;
+		c.fillStyle = palette.boardBg;
 		c.fillRect(PANEL_X, 0, PANEL_W, HEIGHT);
-		c.strokeStyle = BORDER_COLOR;
+		c.strokeStyle = palette.border;
 		c.lineWidth = 2;
 		c.strokeRect(PANEL_X + 1, 1, PANEL_W - 2, HEIGHT - 2);
 
@@ -224,10 +223,10 @@ export function createTetrisGame(
 		c.textBaseline = "alphabetic";
 
 		const stat = (label: string, value: string, y: number) => {
-			c.fillStyle = LABEL_COLOR;
+			c.fillStyle = palette.label;
 			c.font = "bold 22px monospace";
 			c.fillText(label, px, y);
-			c.fillStyle = VALUE_COLOR;
+			c.fillStyle = palette.value;
 			c.font = "bold 38px monospace";
 			c.fillText(value, px, y + 40);
 		};
@@ -235,14 +234,14 @@ export function createTetrisGame(
 		stat("LINES", String(lines), 130);
 		stat("LEVEL", String(level), 210);
 
-		c.fillStyle = LABEL_COLOR;
+		c.fillStyle = palette.label;
 		c.font = "bold 22px monospace";
 		c.fillText("NEXT", px, 310);
 
 		// Caja de 4×4 celdas para la pieza siguiente.
-		c.fillStyle = CANVAS_BG;
+		c.fillStyle = palette.canvasBg;
 		c.fillRect(NEXT_X, NEXT_Y, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
-		c.strokeStyle = BORDER_COLOR;
+		c.strokeStyle = palette.border;
 		c.lineWidth = 2;
 		c.strokeRect(NEXT_X, NEXT_Y, 4 * NEXT_BLOCK, 4 * NEXT_BLOCK);
 		const shape = next.shape;
@@ -256,6 +255,7 @@ export function createTetrisGame(
 					offY + r,
 					shape[r][col],
 					NEXT_BLOCK,
+					palette,
 					1,
 					NEXT_X,
 					NEXT_Y,
@@ -264,26 +264,37 @@ export function createTetrisGame(
 		c.font = "bold 20px monospace";
 		CONTROLS.forEach(([key, action], i) => {
 			const y = 494 + i * 28;
-			c.fillStyle = VALUE_COLOR;
+			c.fillStyle = palette.value;
 			c.fillText(key, px, y);
-			c.fillStyle = CONTROL_COLOR;
+			c.fillStyle = palette.control;
 			c.fillText(action, px + 130, y);
 		});
 	}
 
 	function draw() {
 		const c = ctx!;
-		c.fillStyle = CANVAS_BG;
+		c.shadowBlur = 0;
+		c.fillStyle = palette.canvasBg;
 		c.fillRect(0, 0, WIDTH, HEIGHT);
 
 		// Tablero
-		c.fillStyle = BOARD_BG;
+		c.fillStyle = palette.boardBg;
 		c.fillRect(BOARD_X, BOARD_Y, COLS * BLOCK, ROWS * BLOCK);
-		drawGrid(c, BOARD_X, BOARD_Y);
+		drawGrid(c, palette, BOARD_X, BOARD_Y);
 
 		for (let r = 0; r < ROWS; r++)
 			for (let col = 0; col < COLS; col++)
-				drawBlock(c, col, r, board[r][col], BLOCK, 1, BOARD_X, BOARD_Y);
+				drawBlock(
+					c,
+					col,
+					r,
+					board[r][col],
+					BLOCK,
+					palette,
+					1,
+					BOARD_X,
+					BOARD_Y,
+				);
 
 		// Pieza fantasma
 		const gy = ghostY();
@@ -296,6 +307,7 @@ export function createTetrisGame(
 						gy + r,
 						current.shape[r][col],
 						BLOCK,
+						palette,
 						0.2,
 						BOARD_X,
 						BOARD_Y,
@@ -310,12 +322,13 @@ export function createTetrisGame(
 					current.y + r,
 					current.shape[r][col],
 					BLOCK,
+					palette,
 					1,
 					BOARD_X,
 					BOARD_Y,
 				);
 
-		c.strokeStyle = BORDER_COLOR;
+		c.strokeStyle = palette.border;
 		c.lineWidth = 2;
 		c.strokeRect(
 			BOARD_X - 1,
@@ -439,6 +452,14 @@ export function createTetrisGame(
 		startLoop();
 	}
 
+	// Cambia la paleta sin tocar la partida. Si el bucle no corre (pausa o fin),
+	// redibuja un frame con el estado congelado para que se vea el cambio.
+	function setSkin(skin: SkinId) {
+		if (destroyed) return;
+		palette = TETRIS_SKINS[skin];
+		if (status !== "running") draw();
+	}
+
 	function destroy() {
 		destroyed = true;
 		status = "stopped";
@@ -452,5 +473,5 @@ export function createTetrisGame(
 	draw();
 	startLoop();
 
-	return { pause, resume, restart, stop, destroy };
+	return { pause, resume, restart, stop, setSkin, destroy };
 }

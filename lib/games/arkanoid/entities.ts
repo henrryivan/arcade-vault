@@ -1,6 +1,7 @@
 // Entidades y constantes del juego. Port de references/started-games/04-arkanoid:
 // `game.js` (constantes), `levels.js` (LEVELS) y `assets/spritesheet.js` (sprites y explosiones).
 // Sin globales ni acceso a `document`: el contexto 2D y la imagen llegan como parámetros.
+import type { ArkanoidPalette } from "./skins";
 
 export type BlockColor =
 	"red" | "yellow" | "cyan" | "magenta" | "hotpink" | "green" | "gray";
@@ -263,4 +264,94 @@ export function drawExplosion(
 		exp.w,
 		exp.h,
 	);
+}
+
+// ── Dibujo vectorial (skins NEÓN y RETRO; sin assets) ─────────────────────────
+// Cada función fija su propio shadowBlur; el llamador lo resetea antes del HUD.
+function setGlow(ctx: CanvasRenderingContext2D, color: string, glow: number) {
+	ctx.shadowColor = color;
+	ctx.shadowBlur = glow;
+}
+
+export function drawBlockFlat(
+	ctx: CanvasRenderingContext2D,
+	p: ArkanoidPalette,
+	block: Rect & { color: BlockColor },
+) {
+	const color = p.blocks[block.color];
+	setGlow(ctx, color, p.glow);
+	if (p.render === "tube") {
+		// Neón: tubo luminoso con relleno tenue.
+		ctx.globalAlpha = 0.22;
+		ctx.fillStyle = color;
+		ctx.fillRect(block.x + 3, block.y + 3, block.w - 6, block.h - 6);
+		ctx.globalAlpha = 1;
+		ctx.strokeStyle = color;
+		ctx.lineWidth = 2;
+		ctx.strokeRect(block.x + 3, block.y + 3, block.w - 6, block.h - 6);
+	} else {
+		// Retro: ladrillo macizo con hueco de 2 px y una línea de fondo tipo 8 bits.
+		ctx.fillStyle = color;
+		ctx.fillRect(block.x + 2, block.y + 2, block.w - 4, block.h - 4);
+		ctx.shadowBlur = 0;
+		ctx.fillStyle = p.bg;
+		ctx.fillRect(block.x + 2, block.y + block.h - 6, block.w - 4, 2);
+	}
+}
+
+export function drawExplosionFlat(
+	ctx: CanvasRenderingContext2D,
+	p: ArkanoidPalette,
+	exp: Explosion,
+) {
+	const t = Math.min(exp.elapsed / EXPLOSION_DURATION, 1);
+	const grow = t * 8;
+	setGlow(ctx, p.blocks[exp.color], p.glow);
+	ctx.globalAlpha = 1 - t;
+	ctx.strokeStyle = p.blocks[exp.color];
+	ctx.lineWidth = 2;
+	ctx.strokeRect(
+		exp.x + 3 - grow,
+		exp.y + 3 - grow,
+		exp.w - 6 + grow * 2,
+		exp.h - 6 + grow * 2,
+	);
+	ctx.globalAlpha = 1;
+}
+
+export function drawPaddleFlat(
+	ctx: CanvasRenderingContext2D,
+	p: ArkanoidPalette,
+	paddle: Paddle,
+) {
+	setGlow(ctx, p.paddle, p.glow);
+	ctx.fillStyle = p.paddle;
+	ctx.beginPath();
+	ctx.roundRect(
+		paddle.x,
+		paddle.y,
+		paddle.w,
+		paddle.h,
+		p.render === "tube" ? paddle.h / 2 : 0,
+	);
+	ctx.fill();
+}
+
+export function drawBallFlat(
+	ctx: CanvasRenderingContext2D,
+	p: ArkanoidPalette,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+) {
+	setGlow(ctx, p.ball, p.glow);
+	ctx.fillStyle = p.ball;
+	if (p.render === "tube") {
+		ctx.beginPath();
+		ctx.arc(x + w / 2, y + h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+		ctx.fill();
+	} else {
+		ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+	}
 }

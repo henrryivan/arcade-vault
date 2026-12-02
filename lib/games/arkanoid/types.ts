@@ -1,3 +1,5 @@
+import type { SkinId } from "@/lib/games/skins";
+
 export type ArkanoidSnapshot = {
 	score: number;
 	lives: number; // 0..3
@@ -15,6 +17,7 @@ export type ArkanoidGame = {
 	pause(): void;
 	resume(): void;
 	restart(): void; // nueva partida: 3 vidas, nivel 1, score 0
+	setSkin(skin: SkinId): void; // cambia la paleta en caliente (redibuja si está en pausa o fin)
 	stop(): void; // detiene la simulación, suelta las teclas y silencia (FIN, modal abierto)
 	destroy(): void; // cancela rAF y quita todos los listeners
 };

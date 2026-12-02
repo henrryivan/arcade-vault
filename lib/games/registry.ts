@@ -4,6 +4,9 @@ import { TetrisCanvas } from "@/components/games/tetris-canvas";
 import { ArkanoidCanvas } from "@/components/games/arkanoid-canvas";
 import { SnakeCanvas } from "@/components/games/snake-canvas";
 import { ASTEROIDS_SWATCHES } from "@/lib/games/asteroids/skins";
+import { TETRIS_SWATCHES } from "@/lib/games/tetris/skins";
+import { ARKANOID_SWATCHES } from "@/lib/games/arkanoid/skins";
+import { SNAKE_SWATCHES } from "@/lib/games/snake/skins";
 import type { SkinId, SkinSwatches } from "@/lib/games/skins";
 
 export type GameStats = {
@@ -43,7 +46,22 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 		skins: true,
 		swatches: ASTEROIDS_SWATCHES,
 	},
-	tetris: { Canvas: TetrisCanvas, stat: "lines" },
-	arkanoid: { Canvas: ArkanoidCanvas, stat: "lives" },
-	snake: { Canvas: SnakeCanvas, stat: "fruits" },
+	tetris: {
+		Canvas: TetrisCanvas,
+		stat: "lines",
+		skins: true,
+		swatches: TETRIS_SWATCHES,
+	},
+	arkanoid: {
+		Canvas: ArkanoidCanvas,
+		stat: "lives",
+		skins: true,
+		swatches: ARKANOID_SWATCHES,
+	},
+	snake: {
+		Canvas: SnakeCanvas,
+		stat: "fruits",
+		skins: true,
+		swatches: SNAKE_SWATCHES,
+	},
 };
