@@ -1,7 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { submitScoreAction } from "@/lib/actions/scores";
 import type { Game } from "@/lib/types";
 import {
@@ -18,6 +24,9 @@ import {
 import { useSession } from "@/lib/session";
 import { useSkin } from "@/lib/games/use-skin";
 import { SkinSelector } from "@/components/skin-selector";
+import { TouchControls } from "@/components/touch-controls";
+import { releaseAll } from "@/lib/games/touch";
+import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 
 export function GamePlayer({ game }: { game: Game }) {
 	const { user } = useSession();
@@ -27,6 +36,8 @@ export function GamePlayer({ game }: { game: Game }) {
 	// Skin persistido por juego (av-skin:<id>); solo se usa si el juego tiene skins.
 	const [skin, setSkin] = useSkin(game.id);
 	const skinSwatches = registered.skins ? registered.swatches : undefined;
+	// Mando virtual solo en dispositivos con puntero táctil (nunca por ancho de pantalla).
+	const coarsePointer = useCoarsePointer();
 	const [score, setScore] = useState(0);
 	const [lives, setLives] = useState(3);
 	const [lines, setLines] = useState(0);
@@ -62,6 +73,22 @@ export function GamePlayer({ game }: { game: Game }) {
 		};
 	}, []);
 
+	// Ninguna tecla virtual debe quedar pegada: se sueltan al terminar la partida,
+	// al ocultarse la pestaña y al desmontar u ocultar la página (<Activity>).
+	useEffect(() => {
+		if (over) releaseAll();
+	}, [over]);
+	useEffect(() => {
+		const onHidden = () => {
+			if (document.visibilityState === "hidden") releaseAll();
+		};
+		document.addEventListener("visibilitychange", onHidden);
+		return () => {
+			document.removeEventListener("visibilitychange", onHidden);
+			releaseAll();
+		};
+	}, []);
+
 	// La sesión se lee tras el montaje; sin usuario se muestra INVITADO.
 	const name = user?.name ?? "INVITADO";
 	const level = engineLevel;
@@ -85,11 +112,13 @@ export function GamePlayer({ game }: { game: Game }) {
 	const togglePause = () => {
 		const next = !paused;
 		setPaused(next);
+		if (next) releaseAll();
 		if (next) gameRef.current?.pause();
 		else gameRef.current?.resume();
 	};
 
 	const finish = () => {
+		releaseAll();
 		gameRef.current?.stop();
 		setOver(true);
 	};
@@ -140,8 +169,8 @@ export function GamePlayer({ game }: { game: Game }) {
 	return (
 		<div className="av-player fade-in">
 			<div className="player-hud">
-				<div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-					<div className="hud-stat">
+				<div className="hud-stats">
+					<div className="hud-stat hud-player">
 						<div className="l">Jugador</div>
 						<div className="v" style={{ color: "var(--ink)" }}>
 							{name}
@@ -243,6 +272,14 @@ export function GamePlayer({ game }: { game: Game }) {
 						</div>
 					)}
 				</div>
+				{coarsePointer && (
+					<div className="tc-deck" hidden={over}>
+						<TouchControls
+							layout={registered.touch}
+							disabled={over || paused}
+						/>
+					</div>
+				)}
 				<div className="crt-bottom">
 					<span className="led">SEÑAL OK</span>
 					<span>{game.title} · CRT-83 · 60 HZ</span>

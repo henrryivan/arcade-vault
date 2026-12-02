@@ -8,6 +8,7 @@ import { TETRIS_SWATCHES } from "@/lib/games/tetris/skins";
 import { ARKANOID_SWATCHES } from "@/lib/games/arkanoid/skins";
 import { SNAKE_SWATCHES } from "@/lib/games/snake/skins";
 import type { SkinId, SkinSwatches } from "@/lib/games/skins";
+import type { TouchBinding, TouchLayout } from "@/lib/games/touch";
 
 export type GameStats = {
 	score: number;
@@ -37,7 +38,14 @@ export type RegisteredGame = {
 	stat: "lives" | "lines" | "fruits"; // tercera estadística del HUD de plataforma
 	skins?: boolean; // ofrece CLÁSICO / NEÓN / RETRO con selector en el reproductor
 	swatches?: SkinSwatches; // muestras de color del selector (obligatorio si skins)
+	touch: TouchLayout; // mando virtual: botones que usa el juego y tecla que dispara cada uno
 };
+
+const arrow = (name: string, repeatMs?: number): TouchBinding => ({
+	key: name,
+	code: name,
+	repeatMs,
+});
 
 export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 	asteroids: {
@@ -45,23 +53,46 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 		stat: "lives",
 		skins: true,
 		swatches: ASTEROIDS_SWATCHES,
+		touch: {
+			up: arrow("ArrowUp"),
+			left: arrow("ArrowLeft"),
+			right: arrow("ArrowRight"),
+			a: { key: " ", code: "Space" },
+		},
 	},
 	tetris: {
 		Canvas: TetrisCanvas,
 		stat: "lines",
 		skins: true,
 		swatches: TETRIS_SWATCHES,
+		touch: {
+			down: arrow("ArrowDown", 60),
+			left: arrow("ArrowLeft", 110),
+			right: arrow("ArrowRight", 110),
+			a: { key: "x", code: "KeyX" },
+			b: { key: " ", code: "Space" },
+		},
 	},
 	arkanoid: {
 		Canvas: ArkanoidCanvas,
 		stat: "lives",
 		skins: true,
 		swatches: ARKANOID_SWATCHES,
+		touch: {
+			left: arrow("ArrowLeft"),
+			right: arrow("ArrowRight"),
+		},
 	},
 	snake: {
 		Canvas: SnakeCanvas,
 		stat: "fruits",
 		skins: true,
 		swatches: SNAKE_SWATCHES,
+		touch: {
+			up: arrow("ArrowUp"),
+			down: arrow("ArrowDown"),
+			left: arrow("ArrowLeft"),
+			right: arrow("ArrowRight"),
+		},
 	},
 };
