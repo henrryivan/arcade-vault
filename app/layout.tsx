@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Press_Start_2P, Courier_Prime, JetBrains_Mono } from "next/font/google";
 import { Footer } from "@/components/footer";
 import { Nav } from "@/components/nav";
@@ -26,6 +26,12 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: { default: "Arcade Vault", template: "%s · Arcade Vault" },
   description: "Juega online y compite por el puntaje más alto",
+};
+
+// El teclado virtual reduce el área de la página (en vez de taparla): el modal de
+// "TU NOMBRE" se reajusta y el campo y el botón de guardar siguen visibles.
+export const viewport: Viewport = {
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1105,6 +1105,8 @@ a {
 	padding: 20px;
 }
 .modal {
+	max-height: calc(100dvh - 40px);
+	overflow-y: auto;
 	width: min(480px, 96vw);
 	background: var(--bg-2);
 	border: 1px solid var(--magenta);
@@ -3124,5 +3126,126 @@ a.lb-link:focus-visible {
 	.crt-bottom {
 		margin-top: 8px;
 		padding: 0 4px;
+	}
+}
+
+/* ===== reproductor horizontal en móvil (SPEC 11) ===== */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+	/* el juego ocupa toda la pantalla: sin barra de navegación ni pie (SALIR sigue en el HUD) */
+	body:has(.av-player) .av-nav,
+	body:has(.av-player) footer {
+		display: none;
+	}
+	/* el reproductor mide exactamente la pantalla: el HUD arriba y el resto es del canvas */
+	.av-player {
+		box-sizing: border-box;
+		height: 100dvh;
+		margin: 0 auto;
+		padding: 6px 12px;
+		display: flex;
+		flex-direction: column;
+	}
+	/* HUD en una sola fila: estadísticas, skin y botones */
+	.player-hud {
+		grid-template-columns: 1fr auto auto;
+		padding: 4px 10px;
+		margin-bottom: 6px;
+		gap: 4px 12px;
+		flex: none;
+	}
+	.hud-stats {
+		grid-column: auto;
+		gap: 16px;
+	}
+	.hud-stat .v {
+		font-size: 12px;
+	}
+	.hud-stat .l {
+		font-size: 8px;
+	}
+	.skin-select,
+	.hud-actions .btn {
+		min-height: 34px;
+	}
+	/* canvas lo más grande posible: la altura manda y el 4:3 fija el ancho */
+	.crt {
+		flex: 1;
+		min-height: 0;
+		padding: 6px;
+		border-radius: 18px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		container-type: size;
+	}
+	/* alto = el hueco disponible, pero sin invadir las columnas de los botones (~190px a cada lado) */
+	.crt-screen {
+		flex: none;
+		width: auto;
+		height: min(100cqh, calc((100cqw - 380px) * 0.75));
+		margin: 0;
+	}
+	.crt-bottom {
+		display: none;
+	}
+	/* mando superpuesto a los lados, fuera del área central del juego */
+	.tc-deck {
+		position: absolute;
+		inset: 6px;
+		z-index: 6;
+		pointer-events: none;
+	}
+	.tc-deck[hidden] {
+		display: none;
+	}
+	.tc {
+		height: 100%;
+		align-items: flex-end;
+		padding: 0 6px 6px;
+		pointer-events: none;
+	}
+	.tc button {
+		pointer-events: auto;
+	}
+	.tc-key {
+		background: rgba(21, 21, 31, 0.55);
+		border-color: rgba(0, 245, 255, 0.45);
+	}
+	.tc-action {
+		background: rgba(10, 10, 15, 0.45);
+	}
+	.tc-key[data-pressed] {
+		background: var(--cyan);
+	}
+	.tc-action[data-pressed] {
+		background: var(--magenta);
+	}
+	.tc-b[data-pressed] {
+		background: var(--yellow);
+	}
+	/* modal de fin de partida: cabe en 390 px de alto y, con teclado, se desplaza */
+	.modal-bd {
+		align-items: flex-start;
+		padding: 8px;
+		overflow-y: auto;
+	}
+	.modal {
+		max-height: none;
+		padding: 14px 20px;
+		margin: auto;
+	}
+	.modal h2 {
+		font-size: 16px;
+		margin-bottom: 6px;
+	}
+	.modal .final {
+		font-size: 24px;
+		margin: 6px 0 2px;
+	}
+	.modal .input-row {
+		margin: 10px 0 6px;
+	}
+	.modal .actions {
+		margin-top: 8px;
 	}
 }
