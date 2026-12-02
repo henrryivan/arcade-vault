@@ -50,7 +50,7 @@ No hay tests automatizados. Supabase CLI v3 (`supabase/config.jsonc`, no `config
 
 ## Flujo de specs
 
-Los specs viven en `specs/NN-slug.md` (en español; estado `Borrador` → `Aprobado` → `Implementado`; solo el humano aprueba). Hechos hasta ahora: 01 pantallas visuales, 02 home + `/juegos`, 03 About + Resend, 04 infraestructura Supabase, 05 Asteroides, 06 leaderboard + tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake, 10 eliminar juegos mock. `specs/.spec-config.yml`: `AutoCreateBranch: true`, `AutoCommitSteps: false`. El trabajo se hace en ramas `spec-NN-slug` y se integra por PR.
+Los specs viven en `specs/NN-slug.md` (en español; estado `Borrador` → `Aprobado` → `Implementado`; solo el humano aprueba). Hechos hasta ahora: 01 pantallas visuales, 02 home + `/juegos`, 03 About + Resend, 04 infraestructura Supabase, 05 Asteroides, 06 leaderboard + tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake, 10 eliminar juegos mock, 11 controles táctiles y reproductor móvil. `specs/.spec-config.yml`: `AutoCreateBranch: true`, `AutoCommitSteps: false`. El trabajo se hace en ramas `spec-NN-slug` y se integra por PR.
 
 ## Skills
 
@@ -66,6 +66,7 @@ Las skills del proyecto están en `.claude/skills/` (`.agents/skills/` replica `
 - `game-planner` (`.claude/agents/game-planner.md`): decide qué juego encaja a continuación. Mantiene memoria de proyecto en `.claude/agent-memory/game-planner/` y el TO DO de sugerencias en `references/game-suggestions.md` (única excepción a "no editar `references/`"). No escribe código ni specs.
 - `game-jam` (`.claude/agents/game-jam.md`): recibe un tema, inventa un juego original y escribe ≥2 specs completos en `Borrador` en `specs/game-jam/<game-id>/` (`01-juego-<id>.md` base + ampliaciones), siguiendo el formato de los specs 07–09 y un checklist anti-errores. Memoria en `.claude/agent-memory/game-jam/`. Esos specs son borradores fuera de la numeración global: tras aprobarlos se mueven a `specs/NN-…`. No escribe código.
 - `skin-designer` (`.claude/agents/skin-designer.md`): exige un juego objetivo (id de `GAME_REGISTRY`; nunca lo elige él) y comprueba que tenga ≥3 skins (clásico por defecto, neón y retro) con selector visual en el reproductor y buen contraste en modo oscuro; si faltan, los implementa en código. Memoria en `.claude/agent-memory/skin-designer/`.
+- `mobile-porter` (`.claude/agents/mobile-porter.md`): exige un juego objetivo (id de `GAME_REGISTRY`; nunca lo elige él) y revisa que se vea y se juegue bien en móvil (mando táctil `touch`, HUD compacto, retrato y horizontal) sin cambiar el escritorio, tomando `specs/11-controles-tactiles-movil.md` como referencia; si falta algo, lo implementa en código. Verificación solo estática (sin navegador). Memoria en `.claude/agent-memory/mobile-porter/`.
 
 ## Hooks
 
