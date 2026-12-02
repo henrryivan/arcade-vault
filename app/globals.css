@@ -3388,7 +3388,7 @@ a.lb-link:focus-visible {
 		justify-content: center;
 		container-type: size;
 	}
-	/* alto = el hueco disponible, pero sin invadir las columnas de los botones (~190px a cada lado) */
+	/* alto = el hueco disponible, sin invadir las columnas del mando (cruz 156px, B/A 170px: ~190px reservados a cada lado) */
 	.crt-screen {
 		flex: none;
 		width: auto;
@@ -3408,30 +3408,45 @@ a.lb-link:focus-visible {
 	.tc-deck[hidden] {
 		display: none;
 	}
+	/* sin carcasa: solo la cruz y B/A, a los lados y pegados abajo; lo demás deja pasar el toque */
 	.tc {
 		height: 100%;
-		align-items: flex-end;
+		padding: 0;
+		pointer-events: none;
+	}
+	.gp {
+		max-width: none;
+		height: 100%;
+		margin: 0;
 		padding: 0 6px 6px;
+		background: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.gp::before,
+	.gp::after {
+		display: none;
+	}
+	.gp-body {
+		height: 100%;
+		padding: 0;
+		align-items: end;
+	}
+	.gp-col {
 		pointer-events: none;
 	}
 	.tc button {
 		pointer-events: auto;
 	}
-	.tc-key {
-		background: rgba(21, 21, 31, 0.55);
-		border-color: rgba(0, 245, 255, 0.45);
+	/* semitransparentes: se ve el juego por detrás; pulsados, opacos */
+	.dp:not([data-idle]),
+	.ab:not([data-idle]) {
+		opacity: 0.65;
 	}
-	.tc-action {
-		background: rgba(10, 10, 15, 0.45);
-	}
-	.tc-key[data-pressed] {
-		background: var(--cyan);
-	}
-	.tc-action[data-pressed] {
-		background: var(--magenta);
-	}
-	.tc-b[data-pressed] {
-		background: var(--yellow);
+	.dp[data-pressed],
+	.ab[data-pressed] {
+		opacity: 1;
 	}
 	/* modal de fin de partida: cabe en 390 px de alto y, con teclado, se desplaza */
 	.modal-bd {
