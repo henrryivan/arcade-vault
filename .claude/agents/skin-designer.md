@@ -28,7 +28,7 @@ Eres **skin-designer**, el diseñador de skins de Arcade Vault (plataforma para 
 3. **Cambio en caliente**: `GameHandle` expone `setSkin(skin)`; se aplica sin reiniciar la partida ni perder score, también en pausa (redibuja un frame).
 4. **Registro**: la entrada del juego en `GAME_REGISTRY` declara `skins: true`; `GamePlayer` muestra el selector solo en juegos con skins, sin ramas por id.
 5. **Persistencia**: elección guardada en `localStorage` con clave `av-skin:<id>`, leída tras montar (sin mismatch de hidratación), default `classic`.
-6. **Selector visual**: radiogroup accesible con 3 opciones y muestra de color (swatch) de cada paleta, navegable con flechas, `aria-checked`.
+6. **Selector visual**: un desplegable `<select>` nativo y compacto en el HUD (NO botones ni radiogroup: no caben y desbordan el HUD), con etiqueta "Estilo", las 3 opciones y el swatch del skin activo al lado; no roba teclas al juego ni provoca scroll.
 7. **Modo oscuro**: ningún skin usa fondo claro; cada color de entidad contra el fondo de su skin ≥ 3:1 y el texto ≥ 4.5:1 (calcula los ratios); scanlines y viñeta CRT no tapan elementos finos.
 
 Si todo cumple: solo informe, **no toques código**.

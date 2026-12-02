@@ -2,7 +2,15 @@
 // Sin globales ni acceso a `document`: el contexto 2D, las dimensiones y las teclas
 // llegan como parámetros.
 
+import type { AsteroidsPalette } from "./skins";
+
 export type Keys = Record<string, boolean | undefined>;
+
+// Brillo neón: con blur 0 (skin clásico) no cambia nada visible.
+const glow = (ctx: CanvasRenderingContext2D, color: string, blur: number) => {
+	ctx.shadowColor = color;
+	ctx.shadowBlur = blur;
+};
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 export const wrap = (v: number, max: number) => ((v % max) + max) % max;
@@ -53,8 +61,9 @@ export class Bullet {
 		if (this.ttl <= 0) this.dead = true;
 	}
 
-	draw(ctx: CanvasRenderingContext2D) {
-		ctx.fillStyle = "#fff";
+	draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
+		glow(ctx, pal.bullet, pal.glow);
+		ctx.fillStyle = pal.bullet;
 		ctx.beginPath();
 		ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
 		ctx.fill();
@@ -110,11 +119,12 @@ export class Asteroid {
 		];
 	}
 
-	draw(ctx: CanvasRenderingContext2D) {
+	draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
 		ctx.save();
 		ctx.translate(this.x, this.y);
 		ctx.rotate(this.rot);
-		ctx.strokeStyle = "#fff";
+		glow(ctx, pal.asteroid, pal.glow);
+		ctx.strokeStyle = pal.asteroid;
 		ctx.lineWidth = 1.5;
 		ctx.lineJoin = "round";
 		ctx.beginPath();
@@ -154,18 +164,20 @@ export class PowerUp {
 	}
 
 	// `time` en ms (el motor pasa su reloj de simulación para que la pausa congele el pulso).
-	draw(ctx: CanvasRenderingContext2D, time: number) {
+	draw(ctx: CanvasRenderingContext2D, time: number, pal: AsteroidsPalette) {
 		if (this.ttl < 2 && Math.floor(this.ttl * 8) % 2 === 0) return;
 		const pulse = 0.85 + Math.sin(time / 150) * 0.15;
 		ctx.save();
 		ctx.translate(this.x, this.y);
 		ctx.rotate(Math.PI / 4);
-		ctx.strokeStyle = "#0ff";
+		glow(ctx, pal.powerUp, pal.glow);
+		ctx.strokeStyle = pal.powerUp;
 		ctx.lineWidth = 2;
 		const r = this.radius * pulse;
 		ctx.strokeRect(-r, -r, r * 2, r * 2);
 		ctx.restore();
-		ctx.fillStyle = "#0ff";
+		glow(ctx, pal.powerUp, pal.glow);
+		ctx.fillStyle = pal.powerUp;
 		ctx.font = "bold 12px monospace";
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
@@ -251,7 +263,7 @@ export class Ship {
 		return [new Bullet(ox, oy, this.angle)];
 	}
 
-	draw(ctx: CanvasRenderingContext2D) {
+	draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
 		if (this.dead) return;
 		// Parpadeo durante invencibilidad de reaparición
 		if (this.invincible > 0 && Math.floor(this.invincible * 8) % 2 === 0)
@@ -260,7 +272,8 @@ export class Ship {
 		ctx.save();
 		ctx.translate(this.x, this.y);
 		ctx.rotate(this.angle);
-		ctx.strokeStyle = "#fff";
+		glow(ctx, pal.ship, pal.glow);
+		ctx.strokeStyle = pal.ship;
 		ctx.lineWidth = 1.5;
 		ctx.lineJoin = "round";
 
@@ -279,7 +292,8 @@ export class Ship {
 			ctx.moveTo(-8, -4);
 			ctx.lineTo(-8 - rand(6, 14), 0);
 			ctx.lineTo(-8, 4);
-			ctx.strokeStyle = "rgba(255, 130, 0, 0.85)";
+			glow(ctx, pal.flame, pal.glow);
+			ctx.strokeStyle = pal.flame;
 			ctx.stroke();
 		}
 
@@ -315,9 +329,11 @@ export class Particle {
 		if (this.ttl <= 0) this.dead = true;
 	}
 
-	draw(ctx: CanvasRenderingContext2D) {
+	draw(ctx: CanvasRenderingContext2D, pal: AsteroidsPalette) {
 		const alpha = this.ttl / this.life;
-		ctx.strokeStyle = `rgba(255,255,255,${alpha.toFixed(2)})`;
+		// Sin brillo: hay muchas partículas y el shadowBlur es caro.
+		ctx.shadowBlur = 0;
+		ctx.strokeStyle = `rgba(${pal.particleRgb},${alpha.toFixed(2)})`;
 		ctx.lineWidth = 1;
 		ctx.beginPath();
 		ctx.moveTo(this.x, this.y);

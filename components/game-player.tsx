@@ -16,12 +16,17 @@ import {
 	normalizeInitials,
 } from "@/lib/scores";
 import { useSession } from "@/lib/session";
+import { useSkin } from "@/lib/games/use-skin";
+import { SkinSelector } from "@/components/skin-selector";
 
 export function GamePlayer({ game }: { game: Game }) {
 	const { user } = useSession();
 	// La página /jugar garantiza que el juego está en GAME_REGISTRY.
 	const registered = GAME_REGISTRY[game.id];
 	const gameRef = useRef<GameHandle>(null);
+	// Skin persistido por juego (av-skin:<id>); solo se usa si el juego tiene skins.
+	const [skin, setSkin] = useSkin(game.id);
+	const skinSwatches = registered.skins ? registered.swatches : undefined;
 	const [score, setScore] = useState(0);
 	const [lives, setLives] = useState(3);
 	const [lines, setLines] = useState(0);
@@ -175,6 +180,13 @@ export function GamePlayer({ game }: { game: Game }) {
 						</div>
 					</div>
 				</div>
+				{skinSwatches && (
+					<SkinSelector
+						value={skin}
+						onChange={setSkin}
+						swatches={skinSwatches}
+					/>
+				)}
 				<div className="hud-actions">
 					<button
 						type="button"
@@ -202,6 +214,7 @@ export function GamePlayer({ game }: { game: Game }) {
 						ref={gameRef}
 						onChange={applySnapshot}
 						onGameOver={handleGameOver}
+						skin={skinSwatches ? skin : undefined}
 					/>
 					{paused && (
 						<div
@@ -272,8 +285,7 @@ export function GamePlayer({ game }: { game: Game }) {
 											setSaveError(null);
 										}}
 										onKeyDown={(e) => {
-											if (e.key === "Enter")
-												saveScore();
+											if (e.key === "Enter") saveScore();
 										}}
 										placeholder="TU NOMBRE"
 										maxLength={INITIALS_MAX}
@@ -286,9 +298,7 @@ export function GamePlayer({ game }: { game: Game }) {
 											saveError ? true : undefined
 										}
 										aria-describedby={
-											saveError
-												? "save-error"
-												: undefined
+											saveError ? "save-error" : undefined
 										}
 									/>
 									<button

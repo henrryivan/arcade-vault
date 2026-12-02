@@ -1,13 +1,7 @@
 # Memoria de skin-designer
 
-## Estado de la infra compartida
-
-- Pendiente de crear (`lib/games/skins.ts`, `components/skin-selector.tsx`). Aún no existe.
-
-## Juegos con skins
-
-- Ninguno todavía.
+- [Estado de skins](project_skins_state.md) — infra compartida YA creada (2026-12-01); asteroids con skins completos; paletas neón/retro de referencia
 
 ## Decisiones y preferencias
 
-- Selector en el reproductor (`GamePlayer`), persistido en `localStorage` (`av-skin:<id>`).
+- Selector en el reproductor (`GamePlayer`), persistido en `localStorage` (`av-skin:<id>`). Etiqueta del grupo en el HUD: "Estilo".
