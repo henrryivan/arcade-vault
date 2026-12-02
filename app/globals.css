@@ -937,6 +937,11 @@ a {
 	color: var(--yellow);
 	text-shadow: 0 0 6px rgba(245, 255, 0, 0.5);
 }
+.hud-stats {
+	display: flex;
+	gap: 24px;
+	flex-wrap: wrap;
+}
 .hud-actions {
 	display: flex;
 	gap: 10px;
@@ -3053,4 +3058,71 @@ a.lb-link:focus-visible {
 .tc button:focus-visible {
 	outline: 2px solid var(--ink);
 	outline-offset: 2px;
+}
+
+/* ===== reproductor compacto: móvil / pantalla táctil (SPEC 11) ===== */
+@media (pointer: coarse), (max-width: 640px) {
+	.av-player {
+		margin: 12px auto;
+		padding: 0 12px 24px;
+	}
+	.player-hud {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 10px 12px;
+		align-items: center;
+		padding: 10px 12px;
+		margin-bottom: 12px;
+	}
+	.hud-stats {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 8px;
+	}
+	.hud-player {
+		display: none;
+	}
+	.hud-stats .hud-stat {
+		gap: 2px;
+		min-width: 0;
+	}
+	.hud-stat .l {
+		font-size: 9px;
+		letter-spacing: 0.1em;
+	}
+	.hud-stat .v {
+		font-size: 14px;
+		white-space: nowrap;
+	}
+	/* el rótulo "Estilo" se oculta a la vista; el select conserva su <label> accesible */
+	.player-hud .skin-picker .l {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.skin-select {
+		min-height: 40px;
+		font-size: 9px;
+	}
+	.hud-actions {
+		gap: 6px;
+	}
+	.hud-actions .btn {
+		min-height: 40px;
+		padding: 8px 10px;
+		font-size: 8px;
+		letter-spacing: 0.08em;
+	}
+	.crt {
+		padding: 12px;
+		border-radius: 22px;
+	}
+	.crt-bottom {
+		margin-top: 8px;
+		padding: 0 4px;
+	}
 }
