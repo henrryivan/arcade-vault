@@ -21,11 +21,11 @@ type Active = {
 	timer?: ReturnType<typeof setTimeout>;
 };
 
-const DPAD: { id: TouchButtonId; rotate: number; cell: string }[] = [
-	{ id: "up", rotate: 0, cell: "tc-up" },
-	{ id: "left", rotate: -90, cell: "tc-left" },
-	{ id: "right", rotate: 90, cell: "tc-right" },
-	{ id: "down", rotate: 180, cell: "tc-down" },
+const DPAD: { id: TouchButtonId; cell: string; path: string }[] = [
+	{ id: "up", cell: "dp-up", path: "M12 4 L20 16 L4 16 Z" },
+	{ id: "right", cell: "dp-right", path: "M8 4 L20 12 L8 20 Z" },
+	{ id: "down", cell: "dp-down", path: "M4 8 L20 8 L12 20 Z" },
+	{ id: "left", cell: "dp-left", path: "M16 4 L16 20 L4 12 Z" },
 ];
 
 const ARIA: Record<TouchButtonId, string> = {
@@ -45,6 +45,7 @@ type PadButtonProps = {
 	className: string;
 	pressed: boolean;
 	disabled: boolean;
+	idle: boolean;
 	onDown: (
 		id: TouchButtonId,
 		e: ReactPointerEvent<HTMLButtonElement>,
@@ -58,6 +59,7 @@ function PadButton({
 	className,
 	pressed,
 	disabled,
+	idle,
 	onDown,
 	onEnd,
 	children,
@@ -68,7 +70,9 @@ function PadButton({
 			aria-label={ARIA[id]}
 			className={className}
 			data-pressed={pressed ? "" : undefined}
-			disabled={disabled}
+			data-idle={idle ? "" : undefined}
+			aria-disabled={idle ? true : undefined}
+			disabled={disabled || idle}
 			onPointerDown={(e) => onDown(id, e)}
 			onPointerUp={(e) => onEnd(id, e)}
 			onPointerCancel={(e) => onEnd(id, e)}
@@ -150,82 +154,71 @@ export function TouchControls({
 		if (activeRef.current.get(id)?.pointerId === e.pointerId) release(id);
 	};
 
-	const hasDpad = DPAD.some(({ id }) => layout[id]);
-	const hasA = Boolean(layout.a);
-	const hasB = Boolean(layout.b);
+	const action = (id: "a" | "b", letter: string) => (
+		<PadButton
+			id={id}
+			className={`ab ${id}`}
+			pressed={pressed.has(id)}
+			disabled={disabled}
+			idle={!layout[id]}
+			onDown={onDown}
+			onEnd={onEnd}
+		>
+			<span className="ab-ring" aria-hidden="true" />
+			<span className="ab-letter">{letter}</span>
+			{layout[id]?.label && (
+				<span className="tc-label">{layout[id]?.label}</span>
+			)}
+		</PadButton>
+	);
 
 	return (
 		<div className="tc" data-disabled={disabled ? "" : undefined}>
-			{hasDpad && (
-				<div className="tc-dpad" role="group" aria-label="Cruceta">
-					{DPAD.map(({ id, rotate, cell }) =>
-						layout[id] ? (
-							<PadButton
-								key={id}
-								id={id}
-								className={`tc-key ${cell}`}
-								pressed={pressed.has(id)}
-								disabled={disabled}
-								onDown={onDown}
-								onEnd={onEnd}
-							>
-								<svg
-									viewBox="0 0 24 24"
-									width="22"
-									height="22"
-									aria-hidden="true"
-									style={{
-										transform: `rotate(${rotate}deg)`,
-									}}
+			<div className="gp" role="group" aria-label="Gamepad">
+				<div className="gp-body">
+					<div className="gp-col gp-col-left">
+						<div
+							className="gp-dpad"
+							role="group"
+							aria-label="Cruceta"
+						>
+							{DPAD.map(({ id, cell, path }) => (
+								<PadButton
+									key={id}
+									id={id}
+									className={`dp ${cell}`}
+									pressed={pressed.has(id)}
+									disabled={disabled}
+									idle={!layout[id]}
+									onDown={onDown}
+									onEnd={onEnd}
 								>
-									<path
-										d="M12 4 L20 18 H4 Z"
-										fill="currentColor"
-									/>
-								</svg>
-							</PadButton>
-						) : null,
-					)}
-				</div>
-			)}
-			{(hasA || hasB) && (
-				<div className="tc-actions" role="group" aria-label="Acciones">
-					{hasB && (
-						<PadButton
-							id="b"
-							className="tc-action tc-b"
-							pressed={pressed.has("b")}
-							disabled={disabled}
-							onDown={onDown}
-							onEnd={onEnd}
+									<svg
+										className="dp-arrow"
+										viewBox="0 0 24 24"
+										aria-hidden="true"
+									>
+										<path d={path} fill="currentColor" />
+									</svg>
+								</PadButton>
+							))}
+							<div className="dp-hub" aria-hidden="true">
+								<span className="dp-hub-gem" />
+							</div>
+						</div>
+					</div>
+					<div className="gp-col gp-col-right">
+						<div
+							className="gp-actions"
+							role="group"
+							aria-label="Acciones"
 						>
-							<span className="tc-letter">B</span>
-							{layout.b?.label && (
-								<span className="tc-label">
-									{layout.b.label}
-								</span>
-							)}
-						</PadButton>
-					)}
-					{hasA && (
-						<PadButton
-							id="a"
-							className="tc-action tc-a"
-							pressed={pressed.has("a")}
-							disabled={disabled}
-							onDown={onDown}
-							onEnd={onEnd}
-						>
-							<span className="tc-letter">A</span>
-							{layout.a?.label && (
-								<span className="tc-label">
-									{layout.a.label}
-								</span>
-							)}
-						</PadButton>
-					)}
+							{action("b", "B")}
+							{action("a", "A")}
+						</div>
+					</div>
 				</div>
-			)}
+			</div>
 		</div>
 	);
 }
