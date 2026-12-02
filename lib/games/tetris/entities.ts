@@ -1,5 +1,6 @@
 // Entidades y constantes del juego (port de references/started-games/03-tetris/game.js).
 // Sin globales ni acceso a `document`: el contexto 2D llega como parámetro.
+import type { TetrisPalette } from "./skins";
 
 export type Shape = number[][];
 export type Board = number[][];
@@ -16,17 +17,7 @@ export const COLS = 10;
 export const ROWS = 20;
 export const BLOCK = 30;
 
-export const COLORS: (string | null)[] = [
-	null,
-	"#4dd0e1", // I - cyan
-	"#ffd54f", // O - yellow
-	"#ba68c8", // T - purple
-	"#81c784", // S - green
-	"#e57373", // Z - red
-	"#90caf9", // J - pale blue
-	"#ffb74d", // L - orange
-	"#9e9e9e", // N - tuerca (gris metálico)
-];
+// Los colores (piezas, tablero, textos) viven en ./skins.ts (TETRIS_SKINS).
 
 export const PIECES: (Shape | null)[] = [
 	null,
@@ -91,15 +82,6 @@ export const NEXT_BLOCK = 30;
 export const NEXT_X = PANEL_X + 20; // 440
 export const NEXT_Y = 340;
 
-// ── Colores fijos del tema oscuro del original ────────────────────────────────
-export const BOARD_BG = "#1a1a25";
-export const GRID_COLOR = "#22222e";
-export const BORDER_COLOR = "#2a2a3a";
-export const CANVAS_BG = "#0f0f17"; // fondo alrededor del tablero y del panel
-export const LABEL_COLOR = "#555570";
-export const VALUE_COLOR = "#7aa2f7";
-export const CONTROL_COLOR = "#8b8ba8"; // acciones de la lista de controles (más legible que las etiquetas)
-
 // ── Funciones puras ───────────────────────────────────────────────────────────
 export function createBoard(): Board {
 	return Array.from({ length: ROWS }, () => new Array<number>(COLS).fill(0));
@@ -136,28 +118,40 @@ export function drawBlock(
 	y: number,
 	colorIndex: number,
 	size: number,
+	palette: TetrisPalette,
 	alpha = 1,
 	originX = 0,
 	originY = 0,
 ) {
 	if (!colorIndex) return;
+	const color = palette.pieces[colorIndex];
+	if (!color) return;
 	const px = originX + x * size + 1;
 	const py = originY + y * size + 1;
 	ctx.globalAlpha = alpha;
-	ctx.fillStyle = COLORS[colorIndex] as string;
+	// Brillo solo en bloques sólidos: la pieza fantasma queda tenue.
+	if (palette.glow && alpha === 1) {
+		ctx.shadowColor = color;
+		ctx.shadowBlur = palette.glow;
+	}
+	ctx.fillStyle = color;
 	ctx.fillRect(px, py, size - 2, size - 2);
+	ctx.shadowBlur = 0;
 	// highlight
-	ctx.fillStyle = "rgba(255,255,255,0.12)";
-	ctx.fillRect(px, py, size - 2, 4);
+	if (palette.highlight) {
+		ctx.fillStyle = palette.highlight;
+		ctx.fillRect(px, py, size - 2, 4);
+	}
 	ctx.globalAlpha = 1;
 }
 
 export function drawGrid(
 	ctx: CanvasRenderingContext2D,
+	palette: TetrisPalette,
 	originX = 0,
 	originY = 0,
 ) {
-	ctx.strokeStyle = GRID_COLOR;
+	ctx.strokeStyle = palette.grid;
 	ctx.lineWidth = 0.5;
 	for (let c = 1; c < COLS; c++) {
 		ctx.beginPath();

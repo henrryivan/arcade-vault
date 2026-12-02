@@ -942,6 +942,61 @@ a {
 	gap: 10px;
 }
 
+/* selector de skins: desplegable compacto con la muestra del skin activo */
+.skin-select-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.skin-select {
+	appearance: none;
+	font-family: var(--pixel);
+	font-size: 8px;
+	letter-spacing: 0.08em;
+	color: var(--cyan);
+	background-color: transparent;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M0 0h8L4 5z' fill='%2300f5ff'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 8px center;
+	border: 1px solid var(--cyan);
+	padding: 6px 24px 6px 8px;
+	cursor: pointer;
+	text-shadow: 0 0 6px rgba(0, 245, 255, 0.5);
+	clip-path: polygon(
+		6px 0,
+		100% 0,
+		100% calc(100% - 6px),
+		calc(100% - 6px) 100%,
+		0 100%,
+		0 6px
+	);
+}
+.skin-select:hover {
+	box-shadow: inset 0 0 8px rgba(0, 245, 255, 0.35);
+}
+/* el clip-path recorta el outline: el foco se marca por dentro */
+.skin-select:focus-visible {
+	outline: none;
+	box-shadow: inset 0 0 0 2px var(--yellow);
+}
+.skin-select option {
+	background: #0b0b12;
+	color: var(--ink);
+}
+.skin-swatch {
+	display: inline-flex;
+	align-items: center;
+	justify-content: space-evenly;
+	width: 20px;
+	height: 14px;
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	border-radius: 2px / 4px;
+}
+.skin-swatch i {
+	width: 3px;
+	height: 3px;
+}
+
 .crt {
 	position: relative;
 	border-radius: 28px;

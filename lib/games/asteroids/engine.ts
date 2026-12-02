@@ -13,6 +13,8 @@ import {
 	rand,
 	type Keys,
 } from "./entities";
+import { ASTEROIDS_SKINS } from "./skins";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
 	AsteroidsCallbacks,
 	AsteroidsGame,
@@ -37,6 +39,7 @@ function isTextField(target: EventTarget | null) {
 export function createAsteroidsGame(
 	canvas: HTMLCanvasElement,
 	callbacks: AsteroidsCallbacks,
+	initialSkin: SkinId = DEFAULT_SKIN,
 ): AsteroidsGame {
 	const W = WIDTH;
 	const H = HEIGHT;
@@ -52,6 +55,7 @@ export function createAsteroidsGame(
 			resume: noop,
 			restart: noop,
 			stop: noop,
+			setSkin: noop,
 			destroy: noop,
 		};
 	}
@@ -71,6 +75,7 @@ export function createAsteroidsGame(
 	let killsSinceSpawn = 0;
 	let gameOverSent = false;
 	let simTime = 0; // ms de simulación (se congela en pausa)
+	let palette = ASTEROIDS_SKINS[initialSkin];
 
 	let status: Status = "running";
 	let rafId: number | null = null;
@@ -260,7 +265,7 @@ export function createAsteroidsGame(
 		ctx!.save();
 		ctx!.translate(x, y);
 		ctx!.rotate(-Math.PI / 2);
-		ctx!.strokeStyle = "#fff";
+		ctx!.strokeStyle = palette.hudText;
 		ctx!.lineWidth = 1.2;
 		ctx!.lineJoin = "round";
 		ctx!.beginPath();
@@ -274,7 +279,8 @@ export function createAsteroidsGame(
 	}
 
 	function drawHUD(c: CanvasRenderingContext2D) {
-		c.fillStyle = "#fff";
+		c.shadowBlur = 0;
+		c.fillStyle = palette.hudText;
 		c.font = "15px monospace";
 
 		c.textAlign = "left";
@@ -287,21 +293,22 @@ export function createAsteroidsGame(
 
 		if (ship.tripleShot > 0) {
 			c.textAlign = "left";
-			c.fillStyle = "#0ff";
+			c.fillStyle = palette.hudAccent;
 			c.fillText(`3x  ${ship.tripleShot.toFixed(1)}s`, 14, 46);
 		}
 	}
 
 	function draw() {
 		const c = ctx!;
-		c.fillStyle = "#000";
+		c.shadowBlur = 0;
+		c.fillStyle = palette.bg;
 		c.fillRect(0, 0, W, H);
 
-		particles.forEach((p) => p.draw(c));
-		asteroids.forEach((a) => a.draw(c));
-		powerUps.forEach((p) => p.draw(c, simTime));
-		bullets.forEach((b) => b.draw(c));
-		ship.draw(c);
+		particles.forEach((p) => p.draw(c, palette));
+		asteroids.forEach((a) => a.draw(c, palette));
+		powerUps.forEach((p) => p.draw(c, simTime, palette));
+		bullets.forEach((b) => b.draw(c, palette));
+		ship.draw(c, palette);
 
 		drawHUD(c);
 	}
@@ -378,6 +385,14 @@ export function createAsteroidsGame(
 		startLoop();
 	}
 
+	// Cambia la paleta sin tocar la partida. Si el bucle no corre (pausa o fin),
+	// redibuja un frame con el estado congelado para que se vea el cambio.
+	function setSkin(skin: SkinId) {
+		if (destroyed) return;
+		palette = ASTEROIDS_SKINS[skin];
+		if (status !== "running") draw();
+	}
+
 	function destroy() {
 		destroyed = true;
 		status = "stopped";
@@ -393,5 +408,5 @@ export function createAsteroidsGame(
 	draw();
 	startLoop();
 
-	return { pause, resume, restart, stop, destroy };
+	return { pause, resume, restart, stop, setSkin, destroy };
 }

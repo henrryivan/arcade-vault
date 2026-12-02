@@ -19,14 +19,20 @@ import {
 	collideAABB,
 	createLevelBlocks,
 	drawBall,
+	drawBallFlat,
 	drawBlock,
+	drawBlockFlat,
 	drawExplosion,
+	drawExplosionFlat,
 	drawPaddle,
+	drawPaddleFlat,
 	type Ball,
 	type Block,
 	type Explosion,
 	type Paddle,
 } from "./entities";
+import { ARKANOID_SKINS } from "./skins";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import type {
 	ArkanoidCallbacks,
 	ArkanoidGame,
@@ -50,6 +56,7 @@ function isTextField(target: EventTarget | null) {
 export function createArkanoidGame(
 	canvas: HTMLCanvasElement,
 	callbacks: ArkanoidCallbacks,
+	initialSkin: SkinId = DEFAULT_SKIN,
 ): ArkanoidGame {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
@@ -63,6 +70,7 @@ export function createArkanoidGame(
 			resume: noop,
 			restart: noop,
 			stop: noop,
+			setSkin: noop,
 			destroy: noop,
 		};
 	}
@@ -85,6 +93,7 @@ export function createArkanoidGame(
 	let level = 1;
 	const keys = { left: false, right: false };
 	let gameOverSent = false;
+	let palette = ARKANOID_SKINS[initialSkin];
 
 	let status: Status = "running";
 	let rafId: number | null = null;
@@ -269,19 +278,34 @@ export function createArkanoidGame(
 	}
 
 	// ── Dibujo ──────────────────────────────────────────────────────────────────
+	// Bola en el skin activo: sprite original o vectorial.
+	function paintBall(x: number, y: number, w: number, h: number) {
+		if (palette.render === "sprites") drawBall(ctx, sprites, x, y, w, h);
+		else drawBallFlat(ctx, palette, x, y, w, h);
+	}
+
 	function draw() {
-		ctx.fillStyle = "#000";
+		ctx.shadowBlur = 0;
+		ctx.fillStyle = palette.bg;
 		ctx.fillRect(0, 0, WIDTH, HEIGHT);
 		if (!loaded) return;
 
-		for (const block of blocks)
-			if (block.alive) drawBlock(ctx, sprites, block);
-		for (const exp of explosions) drawExplosion(ctx, sprites, exp);
-		drawPaddle(ctx, sprites, paddle);
-		drawBall(ctx, sprites, ball.x, ball.y, ball.w, ball.h);
+		if (palette.render === "sprites") {
+			for (const block of blocks)
+				if (block.alive) drawBlock(ctx, sprites, block);
+			for (const exp of explosions) drawExplosion(ctx, sprites, exp);
+			drawPaddle(ctx, sprites, paddle);
+		} else {
+			for (const block of blocks)
+				if (block.alive) drawBlockFlat(ctx, palette, block);
+			for (const exp of explosions) drawExplosionFlat(ctx, palette, exp);
+			drawPaddleFlat(ctx, palette, paddle);
+		}
+		paintBall(ball.x, ball.y, ball.w, ball.h);
 
-		// HUD interno
-		ctx.fillStyle = "#fff";
+		// HUD interno (sin brillo para que el texto quede nítido)
+		ctx.shadowBlur = 0;
+		ctx.fillStyle = palette.hudText;
 		ctx.font = "bold 18px monospace";
 		ctx.textAlign = "left";
 		ctx.textBaseline = "top";
@@ -292,8 +316,9 @@ export function createArkanoidGame(
 		const ballSpacing = 4;
 		for (let i = 0; i < lives; i++) {
 			const bx = WIDTH - 10 - (lives - i) * (ballSize + ballSpacing);
-			drawBall(ctx, sprites, bx, 10, ballSize, ballSize);
+			paintBall(bx, 10, ballSize, ballSize);
 		}
+		ctx.shadowBlur = 0;
 	}
 
 	// ── Input ───────────────────────────────────────────────────────────────────
@@ -394,6 +419,14 @@ export function createArkanoidGame(
 		if (loaded) startLoop();
 	}
 
+	// Cambia la paleta sin tocar la partida. Si el bucle no corre (pausa o fin),
+	// redibuja un frame con el estado congelado para que se vea el cambio.
+	function setSkin(skin: SkinId) {
+		if (destroyed) return;
+		palette = ARKANOID_SKINS[skin];
+		if (status !== "running" || !loaded) draw();
+	}
+
 	function destroy() {
 		destroyed = true;
 		status = "stopped";
@@ -425,5 +458,5 @@ export function createArkanoidGame(
 	draw(); // fondo negro hasta que el spritesheet cargue
 	sprites.src = SPRITESHEET_URL;
 
-	return { pause, resume, restart, stop, destroy };
+	return { pause, resume, restart, stop, setSkin, destroy };
 }

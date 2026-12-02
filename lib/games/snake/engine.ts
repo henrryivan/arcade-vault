@@ -20,7 +20,9 @@ import {
 	type Fruit,
 	type Snake,
 } from "./entities";
+import { SNAKE_SKINS } from "./skins";
 import type { SnakeCallbacks, SnakeGame, SnakeSnapshot } from "./types";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 
 type Status = "running" | "paused" | "stopped";
 
@@ -48,6 +50,7 @@ function isTextField(target: EventTarget | null) {
 export function createSnakeGame(
 	canvas: HTMLCanvasElement,
 	callbacks: SnakeCallbacks,
+	initialSkin: SkinId = DEFAULT_SKIN,
 ): SnakeGame {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
@@ -61,6 +64,7 @@ export function createSnakeGame(
 			resume: noop,
 			restart: noop,
 			stop: noop,
+			setSkin: noop,
 			destroy: noop,
 		};
 	}
@@ -76,6 +80,7 @@ export function createSnakeGame(
 	let level = 1;
 	let accumulator = 0; // ms acumulados hacia el siguiente paso
 	let gameOverSent = false;
+	let palette = SNAKE_SKINS[initialSkin];
 
 	let status: Status = "running";
 	let rafId: number | null = null;
@@ -184,10 +189,10 @@ export function createSnakeGame(
 
 	// ── Dibujo ──────────────────────────────────────────────────────────────────
 	function draw() {
-		drawBoard(ctx);
+		drawBoard(ctx, palette);
 		if (!loaded) return;
-		if (fruit) drawFruit(ctx, sprites, fruit);
-		drawSnake(ctx, snake, direction);
+		if (fruit) drawFruit(ctx, sprites, fruit, palette);
+		drawSnake(ctx, snake, direction, palette);
 	}
 
 	// ── Input ───────────────────────────────────────────────────────────────────
@@ -273,6 +278,14 @@ export function createSnakeGame(
 		if (loaded) startLoop();
 	}
 
+	// Cambia la paleta sin tocar la partida. Si el bucle no corre (pausa, fin o
+	// spritesheet cargando), redibuja un frame con el estado congelado.
+	function setSkin(skin: SkinId) {
+		if (destroyed) return;
+		palette = SNAKE_SKINS[skin];
+		if (status !== "running" || !loaded) draw();
+	}
+
 	function destroy() {
 		destroyed = true;
 		status = "stopped";
@@ -299,5 +312,5 @@ export function createSnakeGame(
 	draw(); // solo el tablero hasta que el spritesheet cargue
 	sprites.src = FRUITS_URL;
 
-	return { pause, resume, restart, stop, destroy };
+	return { pause, resume, restart, stop, setSkin, destroy };
 }
