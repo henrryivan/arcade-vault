@@ -3026,6 +3026,12 @@ a.lb-link:focus-visible {
 		border-color 140ms,
 		background 140ms;
 }
+/* área de pulsación de 56px aunque la tecla se dibuje de 50px (46px en móvil estrecho); el inset compensa el borde de 1px */
+.dp::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
 .dp .dp-arrow {
 	width: 22px;
 	height: 22px;
@@ -3235,6 +3241,9 @@ a.lb-link:focus-visible {
 		width: 46px;
 		height: 46px;
 		border-radius: 8px;
+	}
+	.dp::before {
+		inset: -6px;
 	}
 	.dp-up,
 	.dp-down {
