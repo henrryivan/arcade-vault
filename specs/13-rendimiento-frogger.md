@@ -133,6 +133,10 @@ Lectura del baseline:
 
 Los pasos 2–4 no se midieron por separado. El FPS mínimo sigue siendo bajo (≈ 6–12): son parones puntuales del entorno headless (también estaban en el baseline), no un coste continuo; conviene confirmarlo en el navegador real del usuario.
 
+### Paso 7 (overlay CRT): no se toca
+
+El baseline midió neón con y sin `.crt-screen::after`/`::before` y no hubo diferencia (mediana de 25 FPS en ambos casos; `draw` p95 de 1,3 vs 1,4 ms). El coste no es medible, así que `app/globals.css` queda sin cambios y `mix-blend-mode: multiply` se conserva en los 6 juegos. Limitación: tras los pasos 2–6 el entorno headless ya llega a 100 FPS, un techo que no permite volver a distinguir un coste pequeño del overlay; si en el navegador real del usuario el FPS sigue por debajo de 58 con el overlay encendido, conviene repetir esta comparación allí.
+
 ### Resultado (se rellena al terminar el paso 9)
 
 Misma tabla, mismo procedimiento y mismo entorno que el baseline.
