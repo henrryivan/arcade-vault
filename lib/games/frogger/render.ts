@@ -107,25 +107,50 @@ function drawStaticBackground(ctx: CanvasRenderingContext2D, p: P): void {
 	drawMouthSlots(ctx, p);
 }
 
-// Ondas del río, que se desplazan despacio (única parte del fondo que se mueve).
-function drawWaves(
-	ctx: CanvasRenderingContext2D,
-	p: P,
-	clockMs: number,
-): void {
+// Ondas del río (única parte del fondo que se mueve). Se dibujan una vez por
+// paleta en una banda que se desplaza con `clockMs` (ver `getWaves`).
+const WAVE_PERIOD = 40;
+const WAVE_BAND_Y = ROW_RIVER_TOP * CELL;
+const WAVE_BAND_H = (ROW_RIVER_BOT - ROW_RIVER_TOP + 1) * CELL;
+
+function drawWavePattern(ctx: CanvasRenderingContext2D, p: P): void {
 	ctx.strokeStyle = p.riverWave;
 	ctx.lineWidth = 2;
-	const drift = (clockMs / 60) % 40;
 	for (let row = ROW_RIVER_TOP; row <= ROW_RIVER_BOT; row++) {
-		const y = row * CELL + CELL / 2 + (row % 2 ? 6 : -6);
+		const y = row * CELL + CELL / 2 + (row % 2 ? 6 : -6) - WAVE_BAND_Y;
 		ctx.beginPath();
-		for (let x = -40 + drift; x < WIDTH; x += 40) {
+		// El origen de la banda es x = -WAVE_PERIOD: el primer tramo empieza en 0.
+		for (let x = 0; x < WIDTH + 2 * WAVE_PERIOD; x += WAVE_PERIOD) {
 			ctx.moveTo(x, y);
 			ctx.quadraticCurveTo(x + 10, y - 5, x + 20, y);
 			ctx.quadraticCurveTo(x + 30, y + 5, x + 40, y);
 		}
 		ctx.stroke();
 	}
+}
+
+const wavesCache = new WeakMap<P, HTMLCanvasElement>();
+
+function getWaves(p: P): HTMLCanvasElement {
+	let waves = wavesCache.get(p);
+	if (!waves) {
+		waves = document.createElement("canvas");
+		waves.width = WIDTH + 2 * WAVE_PERIOD;
+		waves.height = WAVE_BAND_H;
+		const wctx = waves.getContext("2d");
+		if (wctx) drawWavePattern(wctx, p);
+		wavesCache.set(p, waves);
+	}
+	return waves;
+}
+
+function drawWaves(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	clockMs: number,
+): void {
+	const drift = (clockMs / 60) % WAVE_PERIOD;
+	ctx.drawImage(getWaves(p), -WAVE_PERIOD + drift, WAVE_BAND_Y);
 }
 
 // Un fondo por paleta (las paletas son objetos estáticos): cambiar de skin solo

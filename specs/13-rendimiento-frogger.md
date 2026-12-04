@@ -104,17 +104,34 @@ Antes de empezar, leer `lib/games/frogger/{engine,render,entities,skins}.ts` y l
 8. **HUD sin re-renders.** En `game-player.tsx`, sustituir los `useState` de estadísticas por un `statsRef` y refs a los valores del HUD; `applySnapshot` escribe en el DOM y en el ref. Mantener el reinicio del `useLayoutEffect` (caso `<Activity>`), `restart()` y el modal usando el ref. Verificar con React DevTools Profiler (o un contador temporal de renders) que durante una partida de 60 s `GamePlayer` no se renderiza al cambiar score, vidas o nivel, y que HUD, modal y envío de puntuación muestran los valores correctos en los 6 juegos.
 9. **Medición final y cierre.** Repetir las mediciones del paso 1 en los 3 skins, rellenar la tabla "Resultado", verificar los criterios de aceptación, probar pausa, reinicio, cambio de skin en caliente, fin de partida y salir/entrar del juego (sin fugas de cachés ni de listeners), y `npm run build`.
 
-## Mediciones (se rellenan al implementar)
+## Mediciones
 
-Entorno de referencia: escritorio, Chrome, `npm run build && npm start`, 60 s de juego por skin con la rana cruzando carretera y río. Anotar también el equipo y la tasa de refresco.
+### Baseline (código original, commit `65098b4`: solo el medidor, sin optimizaciones)
 
-| Skin    | FPS mediana | FPS mín | `draw` p95 (ms) | `update` p95 (ms) |
-| ------- | ----------- | ------- | --------------- | ----------------- |
-| Clásico | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
-| Neón    | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
-| Retro   | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
+Entorno: Chromium de Playwright (headless, Windows 10, sin GPU dedicada confirmada), `NEXT_PUBLIC_PERF=1 npm run build` + `next start`, `/juegos/frogger/jugar?perf=1`, 62 s con la rana quieta en la fila de salida (el temporizador de ronda hace perder vidas; el bucle sigue activo). Medido el 2026-12-04. **No es el hardware real del usuario**: sirve para comparar antes/después en este mismo entorno, no como cifra absoluta.
 
-(Dos tablas: **Baseline** al terminar el paso 1 y **Resultado** al terminar el paso 8, más una fila "Neón con overlay CRT desactivado" en el baseline.)
+| Skin                         | Frames | FPS mediana | FPS mín | `draw` p95 (ms) | `update` p95 (ms) |
+| ---------------------------- | ------ | ----------- | ------- | --------------- | ----------------- |
+| Clásico                      | 2590   | 50,25       | 11,1    | 1,2             | 0,1               |
+| Neón                         | 1034   | 25          | 4,76    | 1,3             | 0,1               |
+| Retro                        | 1219   | 33,33       | 5,27    | 1,2             | 0,1               |
+| Neón con overlay CRT apagado | 1059   | 25          | 6,66    | 1,4             | 0,1               |
+
+Lectura del baseline:
+
+- **El overlay CRT no es el culpable**: apagar `::after` y `::before` no cambia la mediana (25 FPS) ni `draw`. Según el paso 7, no se toca.
+- **El glow sí pesa**: el skin clásico (sin `shadowBlur`) da el doble de FPS que el neón (50 vs 25) con el mismo `draw`.
+- **`draw` p95 mide solo el coste de emitir comandos en el hilo principal** (≈ 1,2–1,4 ms en todos los skins, ya < 4 ms); el coste del desenfoque se paga después, al rasterizar. Por eso el criterio de `draw` < 4 ms ya se cumple en el baseline y **no discrimina**: la mejora real se ve en FPS mediana y mínimo.
+
+### Resultado (se rellena al terminar el paso 9)
+
+Misma tabla, mismo procedimiento y mismo entorno que el baseline.
+
+| Skin    | Frames      | FPS mediana | FPS mín | `draw` p95 (ms) | `update` p95 (ms) |
+| ------- | ----------- | ----------- | ------- | --------------- | ----------------- |
+| Clásico | _pendiente_ | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
+| Neón    | _pendiente_ | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
+| Retro   | _pendiente_ | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
 
 ## Criterios de aceptación
 
