@@ -3,10 +3,12 @@ import { AsteroidsCanvas } from "@/components/games/asteroids-canvas";
 import { TetrisCanvas } from "@/components/games/tetris-canvas";
 import { ArkanoidCanvas } from "@/components/games/arkanoid-canvas";
 import { SnakeCanvas } from "@/components/games/snake-canvas";
+import { FroggerCanvas } from "@/components/games/frogger-canvas";
 import { ASTEROIDS_SWATCHES } from "@/lib/games/asteroids/skins";
 import { TETRIS_SWATCHES } from "@/lib/games/tetris/skins";
 import { ARKANOID_SWATCHES } from "@/lib/games/arkanoid/skins";
 import { SNAKE_SWATCHES } from "@/lib/games/snake/skins";
+import { FROGGER_SWATCHES } from "@/lib/games/frogger/skins";
 import type { SkinId, SkinSwatches } from "@/lib/games/skins";
 import type { TouchBinding, TouchLayout } from "@/lib/games/touch";
 
@@ -79,6 +81,18 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 		skins: true,
 		swatches: ARKANOID_SWATCHES,
 		touch: {
+			left: arrow("ArrowLeft"),
+			right: arrow("ArrowRight"),
+		},
+	},
+	frogger: {
+		Canvas: FroggerCanvas,
+		stat: "lives",
+		skins: true,
+		swatches: FROGGER_SWATCHES,
+		touch: {
+			up: arrow("ArrowUp"),
+			down: arrow("ArrowDown"),
 			left: arrow("ArrowLeft"),
 			right: arrow("ArrowRight"),
 		},

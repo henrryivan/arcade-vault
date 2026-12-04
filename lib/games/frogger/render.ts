@@ -1,0 +1,436 @@
+// Dibujo de Frogger (SPEC 13): solo primitivas de canvas, sin imágenes.
+// Todos los colores salen de la paleta del skin activo (lib/games/frogger/skins.ts).
+import {
+	CELL,
+	COLS,
+	HEIGHT,
+	MOUTH_COUNT,
+	MOUTH_STARTS,
+	MOUTH_WIDTH,
+	ROW_GOALS,
+	ROW_RIVER_BOT,
+	ROW_RIVER_TOP,
+	ROW_ROAD_BOT,
+	ROW_ROAD_TOP,
+	ROW_SAFE_MID,
+	ROW_START,
+	START_LIVES,
+	WIDTH,
+	frogRenderPosition,
+	turtlePhase,
+	type Direction,
+	type Entity,
+	type Frog,
+	type Lane,
+} from "./entities";
+import type { FroggerPalette } from "./skins";
+import type { FroggerScene } from "./types";
+
+type P = FroggerPalette;
+
+const FROG_ANGLE: Record<Direction, number> = {
+	up: 0,
+	right: Math.PI / 2,
+	down: Math.PI,
+	left: -Math.PI / 2,
+};
+
+function roundRect(
+	ctx: CanvasRenderingContext2D,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	r: number,
+): void {
+	ctx.beginPath();
+	ctx.moveTo(x + r, y);
+	ctx.arcTo(x + w, y, x + w, y + h, r);
+	ctx.arcTo(x + w, y + h, x, y + h, r);
+	ctx.arcTo(x, y + h, x, y, r);
+	ctx.arcTo(x, y, x + w, y, r);
+	ctx.closePath();
+}
+
+// ── Fondo por zonas ───────────────────────────────────────────────────────────
+function drawBackground(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	clockMs: number,
+): void {
+	ctx.fillStyle = p.goalsBg;
+	ctx.fillRect(0, ROW_GOALS * CELL, WIDTH, CELL);
+
+	// Río con ondas que se desplazan despacio.
+	ctx.fillStyle = p.riverBg;
+	ctx.fillRect(
+		0,
+		ROW_RIVER_TOP * CELL,
+		WIDTH,
+		(ROW_RIVER_BOT - ROW_RIVER_TOP + 1) * CELL,
+	);
+	ctx.strokeStyle = p.riverWave;
+	ctx.lineWidth = 2;
+	const drift = (clockMs / 60) % 40;
+	for (let row = ROW_RIVER_TOP; row <= ROW_RIVER_BOT; row++) {
+		const y = row * CELL + CELL / 2 + (row % 2 ? 6 : -6);
+		ctx.beginPath();
+		for (let x = -40 + drift; x < WIDTH; x += 40) {
+			ctx.moveTo(x, y);
+			ctx.quadraticCurveTo(x + 10, y - 5, x + 20, y);
+			ctx.quadraticCurveTo(x + 30, y + 5, x + 40, y);
+		}
+		ctx.stroke();
+	}
+
+	// Franjas seguras (mitad y salida).
+	for (const row of [ROW_SAFE_MID, ROW_START]) {
+		ctx.fillStyle = p.safeBg;
+		ctx.fillRect(0, row * CELL, WIDTH, CELL);
+		ctx.fillStyle = p.safeStripe;
+		for (let x = 0; x < WIDTH; x += 80)
+			ctx.fillRect(x, row * CELL + 16, 40, 8);
+	}
+
+	// Carretera con líneas discontinuas entre carriles.
+	ctx.fillStyle = p.roadBg;
+	ctx.fillRect(
+		0,
+		ROW_ROAD_TOP * CELL,
+		WIDTH,
+		(ROW_ROAD_BOT - ROW_ROAD_TOP + 1) * CELL,
+	);
+	ctx.strokeStyle = p.roadLine;
+	ctx.lineWidth = 2;
+	ctx.setLineDash([16, 16]);
+	for (let row = ROW_ROAD_TOP + 1; row <= ROW_ROAD_BOT; row++) {
+		ctx.beginPath();
+		ctx.moveTo(0, row * CELL);
+		ctx.lineTo(WIDTH, row * CELL);
+		ctx.stroke();
+	}
+	ctx.setLineDash([]);
+}
+
+// ── Bocas destino ─────────────────────────────────────────────────────────────
+function drawMouths(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	mouths: boolean[],
+): void {
+	// Arbustos entre las bocas; las bocas se hunden en la parte baja de la fila.
+	ctx.fillStyle = p.goalsBush;
+	ctx.fillRect(0, ROW_GOALS * CELL, WIDTH, CELL);
+
+	for (let i = 0; i < MOUTH_COUNT; i++) {
+		const x = MOUTH_STARTS[i] * CELL;
+		const w = MOUTH_WIDTH * CELL;
+		const y = ROW_GOALS * CELL + 19;
+		const h = CELL - 19;
+		ctx.fillStyle = p.mouthBg;
+		ctx.fillRect(x, y, w, h);
+		ctx.strokeStyle = p.mouthBorder;
+		ctx.lineWidth = 2;
+		ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+		if (mouths[i]) drawFrogShape(ctx, p, x + w / 2, y + h / 2, 0.8, 0, 0);
+	}
+}
+
+// ── Vehículos ─────────────────────────────────────────────────────────────────
+function drawCar(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	entity: Entity,
+	dir: 1 | -1,
+	y: number,
+): void {
+	const x = entity.col * CELL + 3;
+	const w = entity.width * CELL - 6;
+	const h = CELL - 14;
+	const top = y + 7;
+	ctx.fillStyle = p.cars[entity.variant % p.cars.length];
+	roundRect(ctx, x, top, w, h, 6);
+	ctx.fill();
+	// Parabrisas hacia el frente.
+	ctx.fillStyle = p.carWindow;
+	const winX = dir === 1 ? x + w * 0.55 : x + w * 0.1;
+	ctx.fillRect(winX, top + 4, w * 0.35, h - 8);
+	// Faros delanteros.
+	ctx.fillStyle = p.headlight;
+	const lightX = dir === 1 ? x + w - 3 : x;
+	ctx.fillRect(lightX, top + 3, 3, 4);
+	ctx.fillRect(lightX, top + h - 7, 3, 4);
+	drawWheels(ctx, p, x, w, top, h);
+}
+
+function drawTruck(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	entity: Entity,
+	dir: 1 | -1,
+	y: number,
+): void {
+	const x = entity.col * CELL + 2;
+	const w = entity.width * CELL - 4;
+	const h = CELL - 10;
+	const top = y + 5;
+	const cabW = Math.min(CELL - 6, w * 0.34);
+	const cabX = dir === 1 ? x + w - cabW : x;
+	const cargoX = dir === 1 ? x : x + cabW + 2;
+	const cargoW = w - cabW - 2;
+
+	ctx.fillStyle = p.truckCargo;
+	roundRect(ctx, cargoX, top, cargoW, h, 4);
+	ctx.fill();
+	ctx.strokeStyle = p.truckCargoEdge;
+	ctx.lineWidth = 2;
+	ctx.stroke();
+
+	ctx.fillStyle = p.truckCab;
+	roundRect(ctx, cabX, top + 2, cabW, h - 4, 5);
+	ctx.fill();
+	ctx.fillStyle = p.carWindow;
+	const winX = dir === 1 ? cabX + cabW * 0.45 : cabX + 3;
+	ctx.fillRect(winX, top + 6, cabW * 0.45, h - 14);
+	drawWheels(ctx, p, x, w, top, h);
+}
+
+function drawWheels(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	x: number,
+	w: number,
+	top: number,
+	h: number,
+): void {
+	ctx.fillStyle = p.wheel;
+	const wheels = Math.max(2, Math.round(w / CELL) + 1);
+	for (let i = 0; i < wheels; i++) {
+		const wx = x + 8 + (i * (w - 16)) / (wheels - 1);
+		ctx.beginPath();
+		ctx.arc(wx, top, 4, 0, Math.PI * 2);
+		ctx.arc(wx, top + h, 4, 0, Math.PI * 2);
+		ctx.fill();
+	}
+}
+
+// ── Río ───────────────────────────────────────────────────────────────────────
+function drawLog(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	entity: Entity,
+	y: number,
+): void {
+	const x = entity.col * CELL + 1;
+	const w = entity.width * CELL - 2;
+	ctx.fillStyle = p.log;
+	roundRect(ctx, x, y + 6, w, CELL - 12, 8);
+	ctx.fill();
+	ctx.strokeStyle = p.logEdge;
+	ctx.lineWidth = 2;
+	ctx.stroke();
+	ctx.strokeStyle = p.logGrain;
+	ctx.lineWidth = 1.5;
+	ctx.beginPath();
+	for (let gx = x + 14; gx < x + w - 8; gx += 22) {
+		ctx.moveTo(gx, y + 12);
+		ctx.lineTo(gx + 8, y + CELL - 12);
+	}
+	ctx.stroke();
+}
+
+function drawTurtles(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	entity: Entity,
+	y: number,
+	clockMs: number,
+): void {
+	const phase = turtlePhase(entity, clockMs);
+	for (let i = 0; i < entity.width; i++) {
+		const cx = (entity.col + i) * CELL + CELL / 2;
+		const cy = y + CELL / 2;
+		if (phase.submerged) {
+			ctx.strokeStyle = p.turtleSubmerged;
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+			ctx.stroke();
+			continue;
+		}
+		// Aviso: parpadea justo antes de hundirse.
+		ctx.globalAlpha =
+			phase.warning && Math.floor(clockMs / 100) % 2 ? 0.45 : 1;
+		ctx.fillStyle = p.turtle;
+		ctx.beginPath();
+		ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = p.turtleShell;
+		ctx.beginPath();
+		ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+		ctx.fill();
+		// Escamas
+		ctx.strokeStyle = p.turtle;
+		ctx.lineWidth = 1.5;
+		ctx.beginPath();
+		ctx.moveTo(cx - 10, cy);
+		ctx.lineTo(cx + 10, cy);
+		ctx.moveTo(cx, cy - 10);
+		ctx.lineTo(cx, cy + 10);
+		ctx.stroke();
+		ctx.globalAlpha = 1;
+	}
+}
+
+function drawLane(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	lane: Lane,
+	clockMs: number,
+): void {
+	const y = lane.row * CELL;
+	for (const entity of lane.entities) {
+		if (entity.col >= COLS || entity.col + entity.width <= 0) continue;
+		if (entity.type === "car") {
+			setGlow(ctx, p, p.cars[entity.variant % p.cars.length]);
+			drawCar(ctx, p, entity, lane.dir, y);
+		} else if (entity.type === "truck") {
+			setGlow(ctx, p, p.truckCab);
+			drawTruck(ctx, p, entity, lane.dir, y);
+		} else if (entity.type === "log") {
+			setGlow(ctx, p, p.logEdge);
+			drawLog(ctx, p, entity, y);
+		} else {
+			setGlow(ctx, p, p.turtle);
+			drawTurtles(ctx, p, entity, y, clockMs);
+		}
+	}
+	ctx.shadowBlur = 0;
+}
+
+// Brillo del skin (neón/retro); con glow 0 (clásico) no cambia nada.
+function setGlow(ctx: CanvasRenderingContext2D, p: P, color: string): void {
+	if (p.glow <= 0) return;
+	ctx.shadowColor = color;
+	ctx.shadowBlur = p.glow;
+}
+
+// ── Rana ──────────────────────────────────────────────────────────────────────
+// Dibujada mirando hacia arriba en (cx, cy); `lift` (0..1) extiende las patas.
+function drawFrogShape(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	cx: number,
+	cy: number,
+	scale: number,
+	angle: number,
+	lift: number,
+): void {
+	ctx.save();
+	ctx.translate(cx, cy);
+	ctx.rotate(angle);
+	ctx.scale(scale * (1 + lift * 0.18), scale * (1 + lift * 0.18));
+
+	// Patas: recogidas en reposo, estiradas durante el salto.
+	const spread = 6 + lift * 8;
+	ctx.strokeStyle = p.frogDark;
+	ctx.lineWidth = 5;
+	ctx.lineCap = "round";
+	ctx.beginPath();
+	for (const side of [-1, 1]) {
+		ctx.moveTo(side * 10, 4);
+		ctx.lineTo(side * (12 + spread), 10 + lift * 4);
+		ctx.moveTo(side * 9, -6);
+		ctx.lineTo(side * (11 + spread * 0.6), -10 - lift * 3);
+	}
+	ctx.stroke();
+	ctx.lineCap = "butt";
+
+	// Cuerpo 28×24
+	ctx.fillStyle = p.frog;
+	ctx.beginPath();
+	ctx.ellipse(0, 0, 14, 12, 0, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.fillStyle = p.frogDark;
+	ctx.beginPath();
+	ctx.ellipse(0, 3, 6, 5, 0, 0, Math.PI * 2);
+	ctx.fill();
+
+	// Ojos
+	for (const side of [-1, 1]) {
+		ctx.fillStyle = p.frogEye;
+		ctx.beginPath();
+		ctx.arc(side * 6, -9, 4, 0, Math.PI * 2);
+		ctx.fill();
+		ctx.fillStyle = p.frogPupil;
+		ctx.beginPath();
+		ctx.arc(side * 6, -10, 1.8, 0, Math.PI * 2);
+		ctx.fill();
+	}
+	ctx.restore();
+}
+
+function drawFrog(ctx: CanvasRenderingContext2D, p: P, frog: Frog): void {
+	const pos = frogRenderPosition(frog);
+	setGlow(ctx, p, p.frog);
+	drawFrogShape(
+		ctx,
+		p,
+		pos.col * CELL + CELL / 2,
+		pos.row * CELL + CELL / 2 - pos.lift * 6,
+		1,
+		FROG_ANGLE[frog.facing],
+		pos.lift,
+	);
+	ctx.shadowBlur = 0;
+}
+
+// ── HUD interno ───────────────────────────────────────────────────────────────
+function drawHud(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	scene: FroggerScene,
+): void {
+	ctx.font = "bold 17px ui-monospace, Menlo, Consolas, monospace";
+	ctx.textBaseline = "middle";
+	ctx.shadowColor = p.hudShadow;
+	ctx.shadowBlur = 3;
+	ctx.fillStyle = p.hudText;
+	const y = ROW_GOALS * CELL + 9;
+
+	ctx.textAlign = "left";
+	ctx.fillText(`SCORE ${scene.score}`, 8, y);
+	ctx.textAlign = "center";
+	ctx.fillText(`NIVEL ${scene.level}`, WIDTH / 2, y);
+	ctx.shadowBlur = 0;
+
+	// Vidas: una rana en miniatura por vida restante.
+	for (let i = 0; i < Math.min(scene.lives, START_LIVES); i++) {
+		drawFrogShape(ctx, p, WIDTH - 18 - i * 24, y, 0.5, 0, 0);
+	}
+
+	// Barra de tiempo en el borde inferior de la fila de salida.
+	const ratio = Math.max(0, Math.min(1, scene.remainingMs / scene.roundMs));
+	const barY = HEIGHT - 5;
+	ctx.fillStyle = p.timeTrack;
+	ctx.fillRect(0, barY, WIDTH, 5);
+	ctx.fillStyle =
+		ratio > 0.5 ? p.timeOk : ratio > 0.25 ? p.timeWarn : p.timeLow;
+	ctx.fillRect(0, barY, WIDTH * ratio, 5);
+	ctx.textAlign = "left";
+	ctx.textBaseline = "alphabetic";
+}
+
+export function drawScene(
+	ctx: CanvasRenderingContext2D,
+	scene: FroggerScene,
+	p: P,
+): void {
+	ctx.shadowBlur = 0;
+	ctx.globalAlpha = 1;
+	drawBackground(ctx, p, scene.clockMs);
+	for (const lane of scene.lanes) drawLane(ctx, p, lane, scene.clockMs);
+	drawMouths(ctx, p, scene.mouths);
+	drawFrog(ctx, p, scene.frog);
+	drawHud(ctx, p, scene);
+}

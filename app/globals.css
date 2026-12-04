@@ -723,6 +723,18 @@ a {
 	filter: drop-shadow(0 0 6px rgba(245, 255, 0, 0.45));
 }
 
+.cover-frogger {
+	background: radial-gradient(circle at 70% 40%, #05301a, #020a05 75%);
+}
+.cover-frogger::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cdefs%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3C/defs%3E%3Crect y='30' width='400' height='100' fill='%231b4fd1' fill-opacity='.22'/%3E%3Crect y='170' width='400' height='100' fill='%23000' fill-opacity='.45'/%3E%3Cpath d='M0 203H400M0 237H400' stroke='%23fff' stroke-opacity='.2' stroke-width='2' stroke-dasharray='14 14' fill='none'/%3E%3Crect x='24' y='50' width='120' height='24' rx='9' fill='%238b5a2b' fill-opacity='.55'/%3E%3Crect x='196' y='84' width='150' height='24' rx='9' fill='%238b5a2b' fill-opacity='.55'/%3E%3Ccircle cx='276' cy='58' r='11' fill='%232fd36b' fill-opacity='.4'/%3E%3Ccircle cx='304' cy='58' r='11' fill='%232fd36b' fill-opacity='.4'/%3E%3Ccircle cx='332' cy='58' r='11' fill='%232fd36b' fill-opacity='.4'/%3E%3Crect x='250' y='181' width='56' height='22' rx='6' fill='%23ff3d71' fill-opacity='.75'/%3E%3Crect x='282' y='185' width='16' height='14' rx='2' fill='%230a0a12' fill-opacity='.8'/%3E%3Crect x='60' y='243' width='84' height='22' rx='5' fill='%238a93a6' fill-opacity='.55'/%3E%3Crect x='146' y='245' width='28' height='18' rx='5' fill='%23ff8a3d' fill-opacity='.7'/%3E%3Cpath d='M64 232Q150 -10 266 92' stroke='%237dff3a' stroke-width='3' stroke-linecap='round' stroke-dasharray='1 9' fill='none' stroke-opacity='.85'/%3E%3Cellipse cx='276' cy='96' rx='26' ry='22' fill='%237dff3a' fill-opacity='.35' filter='url(%23b)'/%3E%3Cg transform='translate(276 96) rotate(40) scale(1.5)'%3E%3Cpath d='M-10 4L-24 14M10 4L24 14M-9 -6L-21 -14M9 -6L21 -14' stroke='%232e9a14' stroke-width='5' stroke-linecap='round'/%3E%3Cellipse rx='14' ry='12' fill='%237dff3a'/%3E%3Cellipse cy='3' rx='6' ry='5' fill='%232e9a14'/%3E%3Ccircle cx='-6' cy='-9' r='4' fill='%23fff'/%3E%3Ccircle cx='6' cy='-9' r='4' fill='%23fff'/%3E%3Ccircle cx='-6' cy='-10' r='1.8' fill='%230a0a0a'/%3E%3Ccircle cx='6' cy='-10' r='1.8' fill='%230a0a0a'/%3E%3C/g%3E%3C/svg%3E")
+		center / cover no-repeat;
+	filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.45));
+}
+
 .cover-asteroides {
 	background: radial-gradient(circle at 50% 60%, #06123a, #000);
 }
@@ -1033,6 +1045,10 @@ a {
 	box-shadow:
 		inset 0 0 60px rgba(0, 0, 0, 0.9),
 		inset 0 0 20px rgba(0, 245, 255, 0.15);
+}
+/* un canvas que no es 4:3 (Frogger 8:7) no se deforma: bandas negras del propio CRT */
+.crt-screen > canvas {
+	object-fit: contain;
 }
 .crt-screen::after {
 	content: "";
@@ -2920,12 +2936,8 @@ a.lb-link:focus-visible {
 	}
 }
 
-/* ===== mando táctil (SPEC 11) ===== */
+/* ===== mando táctil: gamepad MK-II (SPEC 11 y 12) ===== */
 .tc {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
 	width: 100%;
 	padding: 12px 0;
 	touch-action: none;
@@ -2943,119 +2955,340 @@ a.lb-link:focus-visible {
 	-webkit-tap-highlight-color: transparent;
 }
 
-/* cruceta: rejilla 3x3 de 56px (168px) con forma de cruz chaflanada */
-.tc-dpad {
-	display: grid;
-	grid-template: repeat(3, 56px) / repeat(3, 56px);
-	flex: none;
+/* carcasa: panel degradado con borde cian, marco interior y textura de puntos */
+.gp {
+	--gp-line: rgba(0, 245, 255, 0.18);
+	position: relative;
+	width: 100%;
+	max-width: 760px;
+	margin: 0 auto;
+	padding: 16px 22px 14px;
+	background: linear-gradient(180deg, #1c1c28 0%, #0c0c14 100%);
+	border: 1px solid var(--gp-line);
+	border-radius: 22px;
+	box-shadow:
+		0 30px 80px -30px rgba(0, 245, 255, 0.4),
+		0 0 0 1px rgba(255, 255, 255, 0.02),
+		inset 0 1px 0 rgba(255, 255, 255, 0.06),
+		inset 0 -2px 0 rgba(0, 0, 0, 0.6);
 }
-.tc-key {
-	display: grid;
-	place-items: center;
-	width: 56px;
-	height: 56px;
-	color: var(--cyan);
-	background: linear-gradient(160deg, var(--bg-3), var(--bg-2));
-	border: 1px solid rgba(0, 245, 255, 0.55);
-	cursor: pointer;
-	transition:
-		box-shadow 100ms ease,
-		color 100ms ease,
-		background 100ms ease;
-}
-.tc-key svg {
+.gp::before {
+	content: "";
+	position: absolute;
+	inset: 4px;
+	border: 1px solid rgba(0, 245, 255, 0.14);
+	border-radius: 18px;
 	pointer-events: none;
 }
-.tc-up {
-	grid-area: 1 / 2;
-	clip-path: polygon(0 8px, 8px 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+.gp::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background-image: radial-gradient(
+		rgba(255, 255, 255, 0.03) 1px,
+		transparent 1px
+	);
+	background-size: 8px 8px;
+	border-radius: inherit;
+	pointer-events: none;
+	opacity: 0.6;
 }
-.tc-left {
-	grid-area: 2 / 1;
-	clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 0 calc(100% - 8px), 0 8px);
+.gp-body {
+	position: relative;
+	z-index: 1;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 18px;
+	align-items: center;
+	padding: 24px 12px;
 }
-.tc-right {
-	grid-area: 2 / 3;
-	clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+.gp-col {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
 }
-.tc-down {
-	grid-area: 3 / 2;
-	clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px));
+.gp-col-left {
+	justify-self: start;
 }
-.tc-key[data-pressed] {
-	color: var(--bg);
-	background: var(--cyan);
-	box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.5);
+.gp-col-right {
+	justify-self: end;
 }
 
-/* botones A y B: redondos, en diagonal (B abajo-izquierda, A arriba-derecha) */
-.tc-actions {
+/* cruz: 156px con cuatro teclas de 50px y un hub central */
+.gp-dpad {
 	position: relative;
-	flex: none;
-	width: 136px;
-	height: 120px;
+	width: 156px;
+	height: 156px;
 }
-.tc-action {
+.dp {
 	position: absolute;
-	display: grid;
-	place-content: center;
-	justify-items: center;
-	gap: 2px;
-	width: 68px;
-	height: 68px;
-	border-radius: 50%;
-	font-family: var(--pixel);
-	color: var(--ink);
-	background: radial-gradient(circle at 35% 30%, var(--bg-3), var(--bg) 75%);
-	border: 2px solid var(--magenta);
-	box-shadow:
-		inset 0 0 10px rgba(255, 0, 110, 0.35),
-		0 0 10px rgba(255, 0, 110, 0.25);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 50px;
+	height: 50px;
+	padding: 0;
+	color: var(--ink-dim);
+	background: linear-gradient(180deg, #1a1a25, #0a0a12);
+	border: 1px solid rgba(255, 255, 255, 0.05);
+	border-radius: 10px;
 	cursor: pointer;
-	transition:
-		transform 80ms ease,
-		box-shadow 100ms ease,
-		background 100ms ease;
-}
-.tc-a {
-	top: 0;
-	right: 0;
-}
-.tc-b {
-	bottom: 0;
-	left: 0;
-	border-color: var(--yellow);
 	box-shadow:
-		inset 0 0 10px rgba(245, 255, 0, 0.3),
-		0 0 10px rgba(245, 255, 0, 0.22);
+		0 4px 0 #050507,
+		inset 0 1px 0 rgba(255, 255, 255, 0.06),
+		inset 0 -2px 4px rgba(0, 0, 0, 0.6);
+	transition:
+		transform 80ms,
+		box-shadow 140ms,
+		color 140ms,
+		border-color 140ms,
+		background 140ms;
 }
-.tc-letter {
-	font-size: 16px;
-	line-height: 1;
+/* área de pulsación de 56px aunque la tecla se dibuje de 50px (46px en móvil estrecho); el inset compensa el borde de 1px */
+.dp::before {
+	content: "";
+	position: absolute;
+	inset: -4px;
+}
+.dp .dp-arrow {
+	width: 22px;
+	height: 22px;
 	pointer-events: none;
+	transition: filter 140ms;
+}
+.dp[data-pressed] {
+	transform: translateY(3px);
+	color: var(--cyan);
+	background: linear-gradient(180deg, #08161e, #030a0e);
+	border-color: var(--cyan);
+	box-shadow:
+		0 1px 0 #050507,
+		inset 0 0 16px rgba(0, 245, 255, 0.45),
+		0 0 16px rgba(0, 245, 255, 0.5);
+}
+.dp[data-pressed] .dp-arrow {
+	filter: drop-shadow(0 0 6px var(--cyan)) drop-shadow(0 0 12px var(--cyan));
+}
+.dp-up {
+	top: 0;
+	left: 53px;
+}
+.dp-down {
+	bottom: 0;
+	left: 53px;
+}
+.dp-left {
+	left: 0;
+	top: 53px;
+}
+.dp-right {
+	right: 0;
+	top: 53px;
+}
+.dp-hub {
+	position: absolute;
+	top: 53px;
+	left: 53px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 50px;
+	height: 50px;
+	background: radial-gradient(circle at 50% 50%, #181822 0%, #08080d 80%);
+	border: 1px solid rgba(0, 245, 255, 0.15);
+	border-radius: 6px;
+	box-shadow:
+		inset 0 0 12px rgba(0, 0, 0, 0.8),
+		inset 0 1px 0 rgba(255, 255, 255, 0.04);
+	pointer-events: none;
+}
+.dp-hub-gem {
+	width: 12px;
+	height: 12px;
+	background: var(--cyan);
+	box-shadow:
+		0 0 10px var(--cyan),
+		inset 0 0 4px rgba(0, 0, 0, 0.5);
+	clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+	animation: tc-pulse 2s ease-in-out infinite;
+}
+@keyframes tc-pulse {
+	50% {
+		opacity: 0.35;
+		transform: scale(0.85);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.dp-hub-gem {
+		animation: none;
+	}
+}
+
+/* botones B (cian) y A (magenta): redondos, con relieve, en fila */
+.gp-actions {
+	position: relative;
+	display: grid;
+	grid-template-columns: auto auto;
+	gap: 22px;
+	justify-items: center;
+	align-items: center;
+}
+.ab {
+	--ab-mid: rgba(255, 0, 110, 0.7);
+	--ab-deep: rgba(110, 0, 40, 0.95);
+	--ab-glow: rgba(255, 0, 110, 0.4);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	width: 74px;
+	height: 74px;
+	padding: 0;
+	color: var(--magenta);
+	background:
+		radial-gradient(
+			circle at 32% 26%,
+			rgba(255, 255, 255, 0.25),
+			transparent 50%
+		),
+		radial-gradient(circle at 50% 55%, var(--ab-mid), var(--ab-deep) 75%);
+	border: 2px solid currentColor;
+	border-radius: 50%;
+	cursor: pointer;
+	box-shadow:
+		0 6px 0 #050507,
+		0 0 22px var(--ab-glow),
+		inset 0 1px 0 rgba(255, 255, 255, 0.18),
+		inset 0 -4px 8px rgba(0, 0, 0, 0.4);
+	transition:
+		transform 80ms,
+		box-shadow 140ms;
+}
+.ab.b {
+	--ab-mid: rgba(0, 200, 230, 0.7);
+	--ab-deep: rgba(0, 50, 70, 0.95);
+	--ab-glow: rgba(0, 245, 255, 0.4);
+	color: var(--cyan);
+}
+.ab-letter {
+	position: relative;
+	z-index: 2;
+	font-family: var(--pixel);
+	font-size: 22px;
+	line-height: 1;
+	letter-spacing: 0.02em;
+	color: #fff;
+	text-shadow:
+		0 0 8px var(--magenta),
+		0 0 18px var(--magenta),
+		0 1px 0 rgba(0, 0, 0, 0.6);
+	pointer-events: none;
+}
+.ab.b .ab-letter {
+	text-shadow:
+		0 0 8px var(--cyan),
+		0 0 18px var(--cyan),
+		0 1px 0 rgba(0, 0, 0, 0.6);
 }
 .tc-label {
+	position: relative;
+	z-index: 2;
+	font-family: var(--pixel);
 	font-size: 6px;
 	letter-spacing: 0.08em;
-	color: var(--ink-dim);
+	color: rgba(255, 255, 255, 0.75);
 	pointer-events: none;
 }
-.tc-action[data-pressed] {
-	transform: scale(0.94);
-	color: var(--bg);
-	background: var(--magenta);
-	box-shadow:
-		0 0 18px rgba(255, 0, 110, 0.8),
-		inset 0 0 10px rgba(255, 255, 255, 0.4);
+.ab-ring {
+	position: absolute;
+	inset: -8px;
+	border: 1px dashed currentColor;
+	border-radius: 50%;
+	opacity: 0;
+	pointer-events: none;
+	transition:
+		opacity 140ms,
+		transform 200ms;
 }
-.tc-b[data-pressed] {
-	background: var(--yellow);
+.ab[data-pressed] {
+	transform: translateY(4px) scale(0.97);
 	box-shadow:
-		0 0 18px rgba(245, 255, 0, 0.8),
-		inset 0 0 10px rgba(255, 255, 255, 0.4);
+		0 1px 0 #050507,
+		0 0 36px var(--ab-glow),
+		inset 0 0 18px rgba(0, 0, 0, 0.5);
 }
-.tc-action[data-pressed] .tc-label {
-	color: var(--bg);
+.ab[data-pressed] .ab-ring {
+	opacity: 1;
+	transform: scale(1.08);
+}
+
+/* botón sin asignar en este juego: atenuado, sin brillo ni hundimiento, sin acción */
+.dp[data-idle],
+.ab[data-idle] {
+	opacity: 0.3;
+	cursor: default;
+	transform: none;
+	filter: saturate(0.5);
+}
+.dp[data-idle] {
+	color: var(--ink-faint, #4a4f70);
+}
+.ab[data-idle] {
+	box-shadow:
+		0 6px 0 #050507,
+		inset 0 1px 0 rgba(255, 255, 255, 0.18),
+		inset 0 -4px 8px rgba(0, 0, 0, 0.4);
+}
+.ab[data-idle] .ab-letter {
+	text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* móvil estrecho: cruz de 144px, teclas de 46px y botones de 64px */
+@media (max-width: 620px) {
+	.gp {
+		padding: 12px 14px 10px;
+		border-radius: 16px;
+	}
+	.gp-body {
+		gap: 14px;
+		padding: 18px 6px;
+	}
+	.gp-dpad {
+		width: 144px;
+		height: 144px;
+	}
+	.dp {
+		width: 46px;
+		height: 46px;
+		border-radius: 8px;
+	}
+	.dp::before {
+		inset: -6px;
+	}
+	.dp-up,
+	.dp-down {
+		left: 49px;
+	}
+	.dp-left,
+	.dp-right {
+		top: 49px;
+	}
+	.dp-hub {
+		top: 49px;
+		left: 49px;
+		width: 46px;
+		height: 46px;
+	}
+	.ab {
+		width: 64px;
+		height: 64px;
+	}
+	.gp-actions {
+		gap: 16px;
+	}
 }
 .tc button:focus-visible {
 	outline: 2px solid var(--ink);
@@ -3178,7 +3411,7 @@ a.lb-link:focus-visible {
 		justify-content: center;
 		container-type: size;
 	}
-	/* alto = el hueco disponible, pero sin invadir las columnas de los botones (~190px a cada lado) */
+	/* alto = el hueco disponible, sin invadir las columnas del mando (cruz 156px, B/A 170px: ~190px reservados a cada lado) */
 	.crt-screen {
 		flex: none;
 		width: auto;
@@ -3198,30 +3431,45 @@ a.lb-link:focus-visible {
 	.tc-deck[hidden] {
 		display: none;
 	}
+	/* sin carcasa: solo la cruz y B/A, a los lados y pegados abajo; lo demás deja pasar el toque */
 	.tc {
 		height: 100%;
-		align-items: flex-end;
+		padding: 0;
+		pointer-events: none;
+	}
+	.gp {
+		max-width: none;
+		height: 100%;
+		margin: 0;
 		padding: 0 6px 6px;
+		background: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.gp::before,
+	.gp::after {
+		display: none;
+	}
+	.gp-body {
+		height: 100%;
+		padding: 0;
+		align-items: end;
+	}
+	.gp-col {
 		pointer-events: none;
 	}
 	.tc button {
 		pointer-events: auto;
 	}
-	.tc-key {
-		background: rgba(21, 21, 31, 0.55);
-		border-color: rgba(0, 245, 255, 0.45);
+	/* semitransparentes: se ve el juego por detrás; pulsados, opacos */
+	.dp:not([data-idle]),
+	.ab:not([data-idle]) {
+		opacity: 0.65;
 	}
-	.tc-action {
-		background: rgba(10, 10, 15, 0.45);
-	}
-	.tc-key[data-pressed] {
-		background: var(--cyan);
-	}
-	.tc-action[data-pressed] {
-		background: var(--magenta);
-	}
-	.tc-b[data-pressed] {
-		background: var(--yellow);
+	.dp[data-pressed],
+	.ab[data-pressed] {
+		opacity: 1;
 	}
 	/* modal de fin de partida: cabe en 390 px de alto y, con teclado, se desplaza */
 	.modal-bd {

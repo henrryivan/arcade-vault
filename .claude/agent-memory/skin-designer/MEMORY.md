@@ -1,6 +1,6 @@
 # Memoria de skin-designer
 
-- [Estado de skins](project_skins_state.md) — infra compartida YA creada (2026-12-01); asteroids, arkanoid, snake y tetris con skins completos; paletas de referencia
+- [Estado de skins](project_skins_state.md) — infra compartida YA creada (2026-12-01); asteroids, arkanoid, snake, tetris y frogger (2026-12-04) con skins completos; paletas de referencia
 
 ## Decisiones y preferencias
 
