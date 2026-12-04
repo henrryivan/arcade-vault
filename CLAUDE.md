@@ -58,6 +58,7 @@ Las skills del proyecto están en `.claude/skills/` (`.agents/skills/` replica `
 
 - `/spec`: escribe un spec a partir de una idea (nunca escribe código).
 - `/spec-impl NN-slug`: implementa un spec aprobado paso a paso.
+- `/spec-impl-game NN-slug`: skill del proyecto; igual que `/spec-impl` (lee su SKILL.md) y, al terminar, lanza en secuencia `skin-designer` y luego `mobile-porter` sobre el juego implementado. Solo para specs de juegos.
 - `/nuevo-juego <carpeta de references/started-games>`: skill del proyecto que genera el spec (estado `Borrador`, sin código) para portar un juego de referencia a motor TS + fila en `games` + leaderboard + registro en `GamePlayer`. Solo la invoca el usuario.
 - **Usa siempre `/frontend-design` para diseñar interfaces de usuario.**
 
