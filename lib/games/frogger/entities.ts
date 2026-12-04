@@ -79,6 +79,9 @@ export const ROUND_MS_DECREASE_FROM_LEVEL = 4; // desde aquí, -1 s por nivel
 export const TURTLE_VISIBLE_MS = 3000;
 export const TURTLE_SUBMERGED_MS = 1500;
 export const TURTLE_WARNING_MS = 600; // parpadeo antes de hundirse
+// Decisión de diseño: las tortugas no se sumergen (hacía demasiado difícil el nivel 1).
+// Con `true` vuelve el ciclo del spec (3 s visible, 1,5 s bajo el agua).
+export const TURTLES_DIVE = false;
 
 export const POINTS_PER_ROW = 10;
 export const POINTS_PER_MOUTH = 50;
@@ -208,6 +211,7 @@ export function turtlePhase(
 	entity: Entity,
 	clockMs: number,
 ): { submerged: boolean; warning: boolean } {
+	if (!TURTLES_DIVE) return { submerged: false, warning: false };
 	const t = (clockMs + entity.phaseMs) % TURTLE_CYCLE_MS;
 	return {
 		submerged: t >= TURTLE_VISIBLE_MS,

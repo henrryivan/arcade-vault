@@ -1046,6 +1046,10 @@ a {
 		inset 0 0 60px rgba(0, 0, 0, 0.9),
 		inset 0 0 20px rgba(0, 245, 255, 0.15);
 }
+/* un canvas que no es 4:3 (Frogger 8:7) no se deforma: bandas negras del propio CRT */
+.crt-screen > canvas {
+	object-fit: contain;
+}
 .crt-screen::after {
 	content: "";
 	position: absolute;
@@ -2980,7 +2984,10 @@ a.lb-link:focus-visible {
 	content: "";
 	position: absolute;
 	inset: 0;
-	background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+	background-image: radial-gradient(
+		rgba(255, 255, 255, 0.03) 1px,
+		transparent 1px
+	);
 	background-size: 8px 8px;
 	border-radius: inherit;
 	pointer-events: none;
@@ -3142,7 +3149,11 @@ a.lb-link:focus-visible {
 	padding: 0;
 	color: var(--magenta);
 	background:
-		radial-gradient(circle at 32% 26%, rgba(255, 255, 255, 0.25), transparent 50%),
+		radial-gradient(
+			circle at 32% 26%,
+			rgba(255, 255, 255, 0.25),
+			transparent 50%
+		),
 		radial-gradient(circle at 50% 55%, var(--ab-mid), var(--ab-deep) 75%);
 	border: 2px solid currentColor;
 	border-radius: 50%;

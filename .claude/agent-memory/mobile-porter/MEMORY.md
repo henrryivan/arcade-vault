@@ -1,6 +1,6 @@
 # Memoria de mobile-porter
 
-- [Estado móvil](project_mobile_state.md) — infra de SPEC 11 ya creada (2026-12-02); los 4 juegos con mando y su mapeo
+- [Estado móvil](project_mobile_state.md) — infra SPEC 11 (2026-12-02); 5 juegos con mando (frogger 2026-12-04) y su mapeo
 
 ## Decisiones y preferencias
 

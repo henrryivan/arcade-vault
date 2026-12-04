@@ -26,7 +26,9 @@ import {
 	type Direction,
 	type Lane,
 } from "./entities";
+import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import { drawScene } from "./render";
+import { FROGGER_SKINS } from "./skins";
 import type { FroggerCallbacks, FroggerGame, FroggerSnapshot } from "./types";
 
 type Status = "running" | "paused" | "stopped";
@@ -55,6 +57,7 @@ function isTextField(target: EventTarget | null) {
 export function createFroggerGame(
 	canvas: HTMLCanvasElement,
 	callbacks: FroggerCallbacks,
+	initialSkin: SkinId = DEFAULT_SKIN,
 ): FroggerGame {
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
@@ -68,6 +71,7 @@ export function createFroggerGame(
 			resume: noop,
 			restart: noop,
 			stop: noop,
+			setSkin: noop,
 			destroy: noop,
 		};
 	}
@@ -85,6 +89,7 @@ export function createFroggerGame(
 	let bestRow = ROW_START; // fila más alta alcanzada en este intento (puntos por avance)
 	let pendingDir: Direction | null = null;
 	let gameOverSent = false;
+	let palette = FROGGER_SKINS[initialSkin];
 
 	let status: Status = "running";
 	let rafId: number | null = null;
@@ -242,17 +247,21 @@ export function createFroggerGame(
 
 	// ── Dibujo ──────────────────────────────────────────────────────────────────
 	function draw() {
-		drawScene(ctx, {
-			lanes,
-			frog,
-			mouths,
-			score,
-			lives,
-			level,
-			remainingMs,
-			roundMs: roundTimeMs(level),
-			clockMs,
-		});
+		drawScene(
+			ctx,
+			{
+				lanes,
+				frog,
+				mouths,
+				score,
+				lives,
+				level,
+				remainingMs,
+				roundMs: roundTimeMs(level),
+				clockMs,
+			},
+			palette,
+		);
 	}
 
 	// ── Input ───────────────────────────────────────────────────────────────────
@@ -335,11 +344,19 @@ export function createFroggerGame(
 		window.removeEventListener("keydown", onKeyDown);
 	}
 
+	// Cambia la paleta sin tocar la partida. Si el bucle no corre (pausa o fin),
+	// redibuja un frame con el estado congelado.
+	function setSkin(skin: SkinId) {
+		if (destroyed) return;
+		palette = FROGGER_SKINS[skin];
+		if (status !== "running") draw();
+	}
+
 	// ── Arranque ────────────────────────────────────────────────────────────────
 	initGame();
 	notify();
 	draw();
 	startLoop();
 
-	return { pause, resume, restart, stop, destroy };
+	return { pause, resume, restart, stop, setSkin, destroy };
 }

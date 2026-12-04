@@ -5,7 +5,7 @@ metadata:
     type: project
 ---
 
-Actualizado 2026-12-01 (rama 04-skin-designer).
+Actualizado 2026-12-04 (frogger en rama spec-13-frogger-core; resto en 04-skin-designer).
 
 **Infra compartida YA EXISTE (no recrear):** `lib/games/skins.ts` (SkinId, SKIN_IDS, DEFAULT_SKIN, SKIN_LABELS, SkinSwatch(es), isSkinId, skinStorageKey), `lib/games/use-skin.ts` (useSyncExternalStore, server snapshot = classic, respaldo en memoria), `components/skin-selector.tsx` (`<select>` nativo + swatch del skin activo; el usuario rechazó los botones porque no caben en el HUD; stopPropagation de teclas para que no lleguen al motor en window, blur tras elegir con ratón), CSS `.skin-select-row/.skin-select/.skin-swatch` en globals.css tras `.hud-actions`. Registro: `skins?: boolean` + `swatches?: SkinSwatches`; GamePlayer muestra el selector solo si ambos existen. GameCanvasProps.skin y GameHandle.setSkin? opcionales.
 
@@ -27,6 +27,11 @@ Actualizado 2026-12-01 (rama 04-skin-designer).
     - neon: bg #000/#05050c, borde #ff006e, piezas #00f5ff #f5ff00 #c84bff #00ff88 #ff006e #4d9bff #ff9500 #b8b8d0, glow 10.
     - retro: #021208/#031a0c, 6 verdes de fósforo + ámbar #ffb000/#ffd27a, sin highlight, glow 3.
     - Excepción conocida: classic label #555570 sobre #1a1a25 = 2.4:1 (no cumple 4.5) pero classic debe ser exacto (spec 07); avisado al usuario.
+
+- frogger: completo 2026-12-04 (rama spec-13-frogger-core, sin commit; tsc/lint/build limpios). `lib/games/frogger/skins.ts` (FroggerPalette = antiguo COLORS de render.ts + `glow`); render.ts recibe la paleta como parámetro (`drawScene(ctx, scene, palette)`), `setGlow` por entidad. Swatch = rana, coche 0, tronco sobre riverBg.
+    - neon: carretera #000, río #000a1f, coches #ff006e/#f5ff00/#4d9bff, troncos #d04e00 (borde #ff8a1f), tortugas #a040ff, rana #39ff14, glow 10.
+    - retro: #010a05/#031c10/#0a3318, coches #33ff66/#ffb000/#b8ffc8, troncos ámbar #a86a00, tortugas #18a040, rana #d8ffb0, glow 3.
+    - Clave de diseño: troncos/tortugas con luminancia media para que la rana encima siga ≥3:1 (neón 3.2/3.3, retro 4.0/3.1). Excepciones classic (exacto, no se toca): tronco/río 2.8, rana/tortuga 1.5. Tortuga sumergida es fantasma (~2.2-2.7) a propósito.
 
 **Gotcha:** el hook de formato (eslint --fix prefer-const) convierte `let palette` en `const` si se edita antes de añadir `setSkin`; añadir setSkin en la misma edición o revisar con tsc.
 

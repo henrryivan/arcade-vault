@@ -8,6 +8,7 @@ import { ASTEROIDS_SWATCHES } from "@/lib/games/asteroids/skins";
 import { TETRIS_SWATCHES } from "@/lib/games/tetris/skins";
 import { ARKANOID_SWATCHES } from "@/lib/games/arkanoid/skins";
 import { SNAKE_SWATCHES } from "@/lib/games/snake/skins";
+import { FROGGER_SWATCHES } from "@/lib/games/frogger/skins";
 import type { SkinId, SkinSwatches } from "@/lib/games/skins";
 import type { TouchBinding, TouchLayout } from "@/lib/games/touch";
 
@@ -87,6 +88,8 @@ export const GAME_REGISTRY: Record<string, RegisteredGame> = {
 	frogger: {
 		Canvas: FroggerCanvas,
 		stat: "lives",
+		skins: true,
+		swatches: FROGGER_SWATCHES,
 		touch: {
 			up: arrow("ArrowUp"),
 			down: arrow("ArrowDown"),
