@@ -534,17 +534,29 @@ function drawFrog(ctx: CanvasRenderingContext2D, p: P, frog: Frog): void {
 }
 
 // ── HUD interno ───────────────────────────────────────────────────────────────
-function drawHud(
+// Textos y vidas van en una capa (franja superior de una fila) que solo se
+// redibuja cuando cambian score, vidas o nivel; la barra de tiempo, en directo.
+type HudLayer = {
+	canvas: HTMLCanvasElement;
+	score: number;
+	lives: number;
+	level: number;
+};
+
+const hudCache = new WeakMap<P, HudLayer>();
+
+function drawHudLayer(
 	ctx: CanvasRenderingContext2D,
 	p: P,
 	scene: FroggerScene,
 ): void {
+	ctx.clearRect(0, 0, WIDTH, CELL);
 	ctx.font = "bold 17px ui-monospace, Menlo, Consolas, monospace";
 	ctx.textBaseline = "middle";
 	ctx.shadowColor = p.hudShadow;
 	ctx.shadowBlur = 3;
 	ctx.fillStyle = p.hudText;
-	const y = ROW_GOALS * CELL + 9;
+	const y = 9; // centro del texto dentro de la franja (fila ROW_GOALS = 0)
 
 	ctx.textAlign = "left";
 	ctx.fillText(`SCORE ${scene.score}`, 8, y);
@@ -556,6 +568,33 @@ function drawHud(
 	for (let i = 0; i < Math.min(scene.lives, START_LIVES); i++) {
 		drawFrogShape(ctx, p, WIDTH - 18 - i * 24, y, 0.5, 0, 0);
 	}
+}
+
+function drawHud(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	scene: FroggerScene,
+): void {
+	let layer = hudCache.get(p);
+	if (!layer) {
+		const canvas = document.createElement("canvas");
+		canvas.width = WIDTH;
+		canvas.height = CELL;
+		layer = { canvas, score: NaN, lives: NaN, level: NaN };
+		hudCache.set(p, layer);
+	}
+	if (
+		layer.score !== scene.score ||
+		layer.lives !== scene.lives ||
+		layer.level !== scene.level
+	) {
+		const lctx = layer.canvas.getContext("2d");
+		if (lctx) drawHudLayer(lctx, p, scene);
+		layer.score = scene.score;
+		layer.lives = scene.lives;
+		layer.level = scene.level;
+	}
+	ctx.drawImage(layer.canvas, 0, ROW_GOALS * CELL);
 
 	// Barra de tiempo en el borde inferior de la fila de salida.
 	const ratio = Math.max(0, Math.min(1, scene.remainingMs / scene.roundMs));
@@ -565,8 +604,6 @@ function drawHud(
 	ctx.fillStyle =
 		ratio > 0.5 ? p.timeOk : ratio > 0.25 ? p.timeWarn : p.timeLow;
 	ctx.fillRect(0, barY, WIDTH * ratio, 5);
-	ctx.textAlign = "left";
-	ctx.textBaseline = "alphabetic";
 }
 
 export function drawScene(
