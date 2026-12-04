@@ -308,47 +308,123 @@ function drawLog(
 	ctx.stroke();
 }
 
-function drawTurtles(
+// Una tortuga (una celda) centrada en (cx, cy); `submerged` dibuja solo el aro.
+function drawTurtleCell(
 	ctx: CanvasRenderingContext2D,
 	p: P,
-	entity: Entity,
-	y: number,
-	clockMs: number,
+	cx: number,
+	cy: number,
+	submerged: boolean,
 ): void {
-	const phase = turtlePhase(entity, clockMs);
-	for (let i = 0; i < entity.width; i++) {
-		const cx = (entity.col + i) * CELL + CELL / 2;
-		const cy = y + CELL / 2;
-		if (phase.submerged) {
-			ctx.strokeStyle = p.turtleSubmerged;
-			ctx.lineWidth = 2;
-			ctx.beginPath();
-			ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-			ctx.stroke();
-			continue;
-		}
-		// Aviso: parpadea justo antes de hundirse.
-		ctx.globalAlpha =
-			phase.warning && Math.floor(clockMs / 100) % 2 ? 0.45 : 1;
-		ctx.fillStyle = p.turtle;
+	if (submerged) {
+		ctx.strokeStyle = p.turtleSubmerged;
+		ctx.lineWidth = 2;
 		ctx.beginPath();
-		ctx.arc(cx, cy, 15, 0, Math.PI * 2);
-		ctx.fill();
-		ctx.fillStyle = p.turtleShell;
-		ctx.beginPath();
-		ctx.arc(cx, cy, 10, 0, Math.PI * 2);
-		ctx.fill();
-		// Escamas
-		ctx.strokeStyle = p.turtle;
-		ctx.lineWidth = 1.5;
-		ctx.beginPath();
-		ctx.moveTo(cx - 10, cy);
-		ctx.lineTo(cx + 10, cy);
-		ctx.moveTo(cx, cy - 10);
-		ctx.lineTo(cx, cy + 10);
+		ctx.arc(cx, cy, 14, 0, Math.PI * 2);
 		ctx.stroke();
-		ctx.globalAlpha = 1;
+		return;
 	}
+	ctx.fillStyle = p.turtle;
+	ctx.beginPath();
+	ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+	ctx.fill();
+	ctx.fillStyle = p.turtleShell;
+	ctx.beginPath();
+	ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+	ctx.fill();
+	// Escamas
+	ctx.strokeStyle = p.turtle;
+	ctx.lineWidth = 1.5;
+	ctx.beginPath();
+	ctx.moveTo(cx - 10, cy);
+	ctx.lineTo(cx + 10, cy);
+	ctx.moveTo(cx, cy - 10);
+	ctx.lineTo(cx, cy + 10);
+	ctx.stroke();
+}
+
+// ── Sprites precalculados (glow horneado) ─────────────────────────────────────
+// Coches, camiones, troncos y tortugas se dibujan una vez por (paleta, tipo,
+// variante, ancho, dirección) en un canvas fuera de pantalla, con su brillo ya
+// aplicado; por frame solo se pinta con `drawImage`. Esto evita el `shadowBlur`
+// (la operación más cara del canvas) en cada entidad y frame.
+type Sprite = { canvas: HTMLCanvasElement; pad: number };
+
+const spriteCache = new WeakMap<P, Map<number, Sprite>>();
+
+const TYPE_INDEX: Record<Entity["type"], number> = {
+	car: 0,
+	truck: 1,
+	log: 2,
+	turtle: 3,
+};
+
+// Margen alrededor del sprite para que el desenfoque del brillo no se recorte.
+function glowPad(p: P): number {
+	return p.glow > 0 ? Math.ceil(p.glow * 2) + 2 : 2;
+}
+
+function bakeSprite(
+	p: P,
+	type: Entity["type"],
+	variant: number,
+	width: number,
+	dir: 1 | -1,
+): Sprite {
+	const pad = glowPad(p);
+	const canvas = document.createElement("canvas");
+	canvas.width = width * CELL + pad * 2;
+	canvas.height = CELL + pad * 2;
+	const sctx = canvas.getContext("2d");
+	if (sctx) {
+		sctx.translate(pad, pad);
+		const entity: Entity = {
+			col: 0,
+			width,
+			type,
+			variant,
+			phaseMs: 0,
+			submerged: false,
+		};
+		if (type === "car") {
+			setGlow(sctx, p, p.cars[variant % p.cars.length]);
+			drawCar(sctx, p, entity, dir, 0);
+		} else if (type === "truck") {
+			setGlow(sctx, p, p.truckCab);
+			drawTruck(sctx, p, entity, dir, 0);
+		} else if (type === "log") {
+			setGlow(sctx, p, p.logEdge);
+			drawLog(sctx, p, entity, 0);
+		} else {
+			// Tortuga: una celda; `variant` 1 = sumergida (solo el aro).
+			setGlow(sctx, p, p.turtle);
+			drawTurtleCell(sctx, p, CELL / 2, CELL / 2, variant === 1);
+		}
+	}
+	return { canvas, pad };
+}
+
+function getSprite(
+	p: P,
+	type: Entity["type"],
+	variant: number,
+	width: number,
+	dir: 1 | -1,
+): Sprite {
+	let sprites = spriteCache.get(p);
+	if (!sprites) {
+		sprites = new Map();
+		spriteCache.set(p, sprites);
+	}
+	// Clave numérica: sin construir cadenas por entidad y frame.
+	const key =
+		((TYPE_INDEX[type] * 16 + variant) * 16 + width) * 2 + (dir === 1 ? 1 : 0);
+	let sprite = sprites.get(key);
+	if (!sprite) {
+		sprite = bakeSprite(p, type, variant, width, dir);
+		sprites.set(key, sprite);
+	}
+	return sprite;
 }
 
 function drawLane(
@@ -360,21 +436,24 @@ function drawLane(
 	const y = lane.row * CELL;
 	for (const entity of lane.entities) {
 		if (entity.col >= COLS || entity.col + entity.width <= 0) continue;
-		if (entity.type === "car") {
-			setGlow(ctx, p, p.cars[entity.variant % p.cars.length]);
-			drawCar(ctx, p, entity, lane.dir, y);
-		} else if (entity.type === "truck") {
-			setGlow(ctx, p, p.truckCab);
-			drawTruck(ctx, p, entity, lane.dir, y);
-		} else if (entity.type === "log") {
-			setGlow(ctx, p, p.logEdge);
-			drawLog(ctx, p, entity, y);
-		} else {
-			setGlow(ctx, p, p.turtle);
-			drawTurtles(ctx, p, entity, y, clockMs);
+		// Posición entera: el sprite se pinta nítido, sin suavizado por subpíxel.
+		const x = Math.round(entity.col * CELL);
+		if (entity.type === "turtle") {
+			const phase = turtlePhase(entity, clockMs);
+			const sprite = getSprite(p, "turtle", phase.submerged ? 1 : 0, 1, 1);
+			// Aviso: parpadea justo antes de hundirse (no aplica a las sumergidas).
+			if (!phase.submerged && phase.warning && Math.floor(clockMs / 100) % 2)
+				ctx.globalAlpha = 0.45;
+			for (let i = 0; i < entity.width; i++)
+				ctx.drawImage(sprite.canvas, x + i * CELL - sprite.pad, y - sprite.pad);
+			ctx.globalAlpha = 1;
+			continue;
 		}
+		const variant =
+			entity.type === "car" ? entity.variant % p.cars.length : 0;
+		const sprite = getSprite(p, entity.type, variant, entity.width, lane.dir);
+		ctx.drawImage(sprite.canvas, x - sprite.pad, y - sprite.pad);
 	}
-	ctx.shadowBlur = 0;
 }
 
 // Brillo del skin (neón/retro); con glow 0 (clásico) no cambia nada.

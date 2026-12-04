@@ -123,6 +123,16 @@ Lectura del baseline:
 - **El glow sí pesa**: el skin clásico (sin `shadowBlur`) da el doble de FPS que el neón (50 vs 25) con el mismo `draw`.
 - **`draw` p95 mide solo el coste de emitir comandos en el hilo principal** (≈ 1,2–1,4 ms en todos los skins, ya < 4 ms); el coste del desenfoque se paga después, al rasterizar. Por eso el criterio de `draw` < 4 ms ya se cumple en el baseline y **no discrimina**: la mejora real se ve en FPS mediana y mínimo.
 
+### Mediciones intermedias (mismo entorno y procedimiento)
+
+| Tras el paso | Skin    | Frames | FPS mediana | FPS mín | `draw` p95 (ms) |
+| ------------ | ------- | ------ | ----------- | ------- | --------------- |
+| 5 (sprites)  | Clásico | 4387   | 100         | 12,5    | 1,0             |
+| 5 (sprites)  | Neón    | 3971   | 100         | 5,88    | 0,9             |
+| 5 (sprites)  | Retro   | 2274   | 100         | 5,88    | 0,9             |
+
+Los pasos 2–4 no se midieron por separado. El FPS mínimo sigue siendo bajo (≈ 6–12): son parones puntuales del entorno headless (también estaban en el baseline), no un coste continuo; conviene confirmarlo en el navegador real del usuario.
+
 ### Resultado (se rellena al terminar el paso 9)
 
 Misma tabla, mismo procedimiento y mismo entorno que el baseline.
