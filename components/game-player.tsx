@@ -28,6 +28,15 @@ import { TouchControls } from "@/components/touch-controls";
 import { releaseAll } from "@/lib/games/touch";
 import { useCoarsePointer } from "@/lib/use-coarse-pointer";
 
+const INITIAL_STATS: GameStats = { score: 0, level: 1, lives: 3 };
+
+// Valor de la tercera estadística del HUD según el juego.
+function formatThirdStat(stat: "lives" | "lines" | "fruits", s: GameStats) {
+	if (stat === "lines") return (s.lines ?? 0).toLocaleString("es-ES");
+	if (stat === "fruits") return (s.fruits ?? 0).toLocaleString("es-ES");
+	return "♥ ".repeat(s.lives ?? 0).trim() || "—";
+}
+
 export function GamePlayer({ game }: { game: Game }) {
 	const { user } = useSession();
 	// La página /jugar garantiza que el juego está en GAME_REGISTRY.
@@ -38,11 +47,13 @@ export function GamePlayer({ game }: { game: Game }) {
 	const skinSwatches = registered.skins ? registered.swatches : undefined;
 	// Mando virtual solo en dispositivos con puntero táctil (nunca por ancho de pantalla).
 	const coarsePointer = useCoarsePointer();
-	const [score, setScore] = useState(0);
-	const [lives, setLives] = useState(3);
-	const [lines, setLines] = useState(0);
-	const [fruits, setFruits] = useState(0);
-	const [engineLevel, setEngineLevel] = useState(1);
+	// Estadísticas de la partida: cambian varias veces por segundo, así que viven en
+	// refs y se escriben directo en los nodos del HUD (sin re-renderizar el reproductor).
+	const statsRef = useRef<GameStats>({ ...INITIAL_STATS });
+	const scoreElRef = useRef<HTMLDivElement>(null);
+	const statElRef = useRef<HTMLDivElement>(null); // vidas | líneas | frutas
+	const levelElRef = useRef<HTMLDivElement>(null);
+	const finalElRef = useRef<HTMLDivElement>(null); // puntuación final del modal
 	const [paused, setPaused] = useState(false);
 	const [over, setOver] = useState(false);
 	const [saved, setSaved] = useState(false);
@@ -52,26 +63,6 @@ export function GamePlayer({ game }: { game: Game }) {
 	const [saveError, setSaveError] = useState<string | null>(null);
 	// El ref evita un segundo envío en el mismo tick, antes de que el estado deshabilite el botón.
 	const submittingRef = useRef(false);
-
-	// Con cacheComponents Next no desmonta la página al salir: la oculta con <Activity> y
-	// conserva el estado, pero los efectos se limpian y al volver el canvas crea un motor
-	// nuevo. Sin este reinicio, volver a jugar mostraría el modal y los datos de la partida
-	// anterior encima de una partida nueva. El cleanup se ejecuta al ocultar la página.
-	useLayoutEffect(() => {
-		return () => {
-			setScore(0);
-			setLives(3);
-			setLines(0);
-			setFruits(0);
-			setEngineLevel(1);
-			setPaused(false);
-			setOver(false);
-			setSaved(false);
-			setInitials("");
-			setSaving(false);
-			setSaveError(null);
-		};
-	}, []);
 
 	// Ninguna tecla virtual debe quedar pegada: se sueltan al terminar la partida,
 	// al ocultarse la pestaña y al desmontar u ocultar la página (<Activity>).
@@ -91,15 +82,48 @@ export function GamePlayer({ game }: { game: Game }) {
 
 	// La sesión se lee tras el montaje; sin usuario se muestra INVITADO.
 	const name = user?.name ?? "INVITADO";
-	const level = engineLevel;
 
-	const applySnapshot = useCallback((s: GameStats) => {
-		setScore(s.score);
-		setLives(s.lives ?? 0);
-		setLines(s.lines ?? 0);
-		setFruits(s.fruits ?? 0);
-		setEngineLevel(s.level);
-	}, []);
+	// Escribe las estadísticas en el ref y en los nodos del HUD. No usa estado de React.
+	const applySnapshot = useCallback(
+		(s: GameStats) => {
+			statsRef.current = s;
+			const score = scoreElRef.current;
+			if (score) score.textContent = s.score.toLocaleString("es-ES");
+			const stat = statElRef.current;
+			if (stat) stat.textContent = formatThirdStat(registered.stat, s);
+			const level = levelElRef.current;
+			if (level) level.textContent = String(s.level).padStart(2, "0");
+		},
+		[registered.stat],
+	);
+
+	const resetStats = useCallback(
+		() => applySnapshot({ ...INITIAL_STATS }),
+		[applySnapshot],
+	);
+
+	// Con cacheComponents Next no desmonta la página al salir: la oculta con <Activity> y
+	// conserva el estado, pero los efectos se limpian y al volver el canvas crea un motor
+	// nuevo. Sin este reinicio, volver a jugar mostraría el modal y los datos de la partida
+	// anterior encima de una partida nueva. El cleanup se ejecuta al ocultar la página.
+	useLayoutEffect(() => {
+		return () => {
+			resetStats();
+			setPaused(false);
+			setOver(false);
+			setSaved(false);
+			setInitials("");
+			setSaving(false);
+			setSaveError(null);
+		};
+	}, [resetStats]);
+
+	// El modal muestra la puntuación final guardada en el ref (se escribe al abrirse).
+	useLayoutEffect(() => {
+		const el = finalElRef.current;
+		if (over && el)
+			el.textContent = statsRef.current.score.toLocaleString("es-ES");
+	}, [over]);
 
 	const handleGameOver = useCallback(
 		(s: GameStats) => {
@@ -124,11 +148,7 @@ export function GamePlayer({ game }: { game: Game }) {
 	};
 
 	const restart = () => {
-		setScore(0);
-		setLives(3);
-		setLines(0);
-		setFruits(0);
-		setEngineLevel(1);
+		resetStats();
 		setPaused(false);
 		setOver(false);
 		setSaved(false);
@@ -150,7 +170,11 @@ export function GamePlayer({ game }: { game: Game }) {
 		setSaving(true);
 		setSaveError(null);
 		try {
-			const res = await submitScoreAction(game.id, normalized, score);
+			const res = await submitScoreAction(
+				game.id,
+				normalized,
+				statsRef.current.score,
+			);
 			if (res.ok) setSaved(true);
 			else
 				setSaveError(
@@ -178,34 +202,36 @@ export function GamePlayer({ game }: { game: Game }) {
 					</div>
 					<div className="hud-stat">
 						<div className="l">Puntuación</div>
-						<div className="v">{score.toLocaleString("es-ES")}</div>
+						<div className="v" ref={scoreElRef}>
+							0
+						</div>
 					</div>
 					{registered.stat === "lines" ? (
 						<div className="hud-stat lines">
 							<div className="l">Líneas</div>
-							<div className="v">
-								{lines.toLocaleString("es-ES")}
+							<div className="v" ref={statElRef}>
+								0
 							</div>
 						</div>
 					) : registered.stat === "fruits" ? (
 						<div className="hud-stat fruits">
 							<div className="l">Frutas</div>
-							<div className="v">
-								{fruits.toLocaleString("es-ES")}
+							<div className="v" ref={statElRef}>
+								0
 							</div>
 						</div>
 					) : (
 						<div className="hud-stat lives">
 							<div className="l">Vidas</div>
-							<div className="v">
-								{"♥ ".repeat(lives).trim() || "—"}
+							<div className="v" ref={statElRef}>
+								{formatThirdStat("lives", INITIAL_STATS)}
 							</div>
 						</div>
 					)}
 					<div className="hud-stat level">
 						<div className="l">Nivel</div>
-						<div className="v">
-							{String(level).padStart(2, "0")}
+						<div className="v" ref={levelElRef}>
+							01
 						</div>
 					</div>
 				</div>
@@ -297,9 +323,7 @@ export function GamePlayer({ game }: { game: Game }) {
 					>
 						<h2 id="over-title">FIN DEL JUEGO</h2>
 						<div className="final-label">PUNTUACIÓN FINAL</div>
-						<div className="final">
-							{score.toLocaleString("es-ES")}
-						</div>
+						<div className="final" ref={finalElRef} />
 						{!saved ? (
 							<>
 								<div className="input-row">
