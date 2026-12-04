@@ -18,6 +18,7 @@ import {
 	WIDTH,
 	frogRenderPosition,
 	turtlePhase,
+	type FrogRenderPosition,
 	type Direction,
 	type Entity,
 	type Frog,
@@ -34,6 +35,13 @@ const FROG_ANGLE: Record<Direction, number> = {
 	down: Math.PI,
 	left: -Math.PI / 2,
 };
+
+// Constantes y objetos reutilizados: el bucle de dibujo no asigna memoria por frame.
+const SAFE_ROWS: readonly number[] = [ROW_SAFE_MID, ROW_START];
+const SIDES: readonly number[] = [-1, 1];
+const ROAD_DASH: number[] = [16, 16];
+const NO_DASH: number[] = [];
+const frogPos: FrogRenderPosition = { col: 0, row: 0, lift: 0 };
 
 function roundRect(
 	ctx: CanvasRenderingContext2D,
@@ -84,7 +92,7 @@ function drawBackground(
 	}
 
 	// Franjas seguras (mitad y salida).
-	for (const row of [ROW_SAFE_MID, ROW_START]) {
+	for (const row of SAFE_ROWS) {
 		ctx.fillStyle = p.safeBg;
 		ctx.fillRect(0, row * CELL, WIDTH, CELL);
 		ctx.fillStyle = p.safeStripe;
@@ -102,14 +110,14 @@ function drawBackground(
 	);
 	ctx.strokeStyle = p.roadLine;
 	ctx.lineWidth = 2;
-	ctx.setLineDash([16, 16]);
+	ctx.setLineDash(ROAD_DASH);
 	for (let row = ROW_ROAD_TOP + 1; row <= ROW_ROAD_BOT; row++) {
 		ctx.beginPath();
 		ctx.moveTo(0, row * CELL);
 		ctx.lineTo(WIDTH, row * CELL);
 		ctx.stroke();
 	}
-	ctx.setLineDash([]);
+	ctx.setLineDash(NO_DASH);
 }
 
 // ── Bocas destino ─────────────────────────────────────────────────────────────
@@ -337,7 +345,7 @@ function drawFrogShape(
 	ctx.lineWidth = 5;
 	ctx.lineCap = "round";
 	ctx.beginPath();
-	for (const side of [-1, 1]) {
+	for (const side of SIDES) {
 		ctx.moveTo(side * 10, 4);
 		ctx.lineTo(side * (12 + spread), 10 + lift * 4);
 		ctx.moveTo(side * 9, -6);
@@ -357,7 +365,7 @@ function drawFrogShape(
 	ctx.fill();
 
 	// Ojos
-	for (const side of [-1, 1]) {
+	for (const side of SIDES) {
 		ctx.fillStyle = p.frogEye;
 		ctx.beginPath();
 		ctx.arc(side * 6, -9, 4, 0, Math.PI * 2);
@@ -371,7 +379,7 @@ function drawFrogShape(
 }
 
 function drawFrog(ctx: CanvasRenderingContext2D, p: P, frog: Frog): void {
-	const pos = frogRenderPosition(frog);
+	const pos = frogRenderPosition(frog, frogPos);
 	setGlow(ctx, p, p.frog);
 	drawFrogShape(
 		ctx,

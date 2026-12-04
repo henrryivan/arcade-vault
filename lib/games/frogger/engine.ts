@@ -30,7 +30,12 @@ import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
 import { createFrameMeter } from "@/lib/games/perf";
 import { drawScene } from "./render";
 import { FROGGER_SKINS } from "./skins";
-import type { FroggerCallbacks, FroggerGame, FroggerSnapshot } from "./types";
+import type {
+	FroggerCallbacks,
+	FroggerGame,
+	FroggerScene,
+	FroggerSnapshot,
+} from "./types";
 
 type Status = "running" | "paused" | "stopped";
 
@@ -63,7 +68,8 @@ export function createFroggerGame(
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 
-	const context = canvas.getContext("2d");
+	// Opaco: el fondo cubre las 14 filas completas, así que no hace falta canal alfa.
+	const context = canvas.getContext("2d", { alpha: false });
 	if (!context) {
 		// Sin contexto 2D no hay juego; devolvemos una instancia inerte.
 		const noop = () => {};
@@ -249,22 +255,29 @@ export function createFroggerGame(
 	}
 
 	// ── Dibujo ──────────────────────────────────────────────────────────────────
+	// Un solo objeto de escena, reescrito en cada frame (sin asignar por frame).
+	const scene: FroggerScene = {
+		lanes,
+		frog,
+		mouths,
+		score,
+		lives,
+		level,
+		remainingMs,
+		roundMs: roundTimeMs(level),
+		clockMs,
+	};
+
 	function draw() {
-		drawScene(
-			ctx,
-			{
-				lanes,
-				frog,
-				mouths,
-				score,
-				lives,
-				level,
-				remainingMs,
-				roundMs: roundTimeMs(level),
-				clockMs,
-			},
-			palette,
-		);
+		scene.lanes = lanes;
+		scene.mouths = mouths;
+		scene.score = score;
+		scene.lives = lives;
+		scene.level = level;
+		scene.remainingMs = remainingMs;
+		scene.roundMs = roundTimeMs(level);
+		scene.clockMs = clockMs;
+		drawScene(ctx, scene, palette);
 	}
 
 	// ── Input ───────────────────────────────────────────────────────────────────
