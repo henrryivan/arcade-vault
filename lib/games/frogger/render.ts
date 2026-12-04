@@ -61,11 +61,9 @@ function roundRect(
 }
 
 // ── Fondo por zonas ───────────────────────────────────────────────────────────
-function drawBackground(
-	ctx: CanvasRenderingContext2D,
-	p: P,
-	clockMs: number,
-): void {
+// Parte estática del fondo (zonas, carretera, arbustos y bocas vacías): se dibuja
+// una sola vez por paleta en un canvas fuera de pantalla (ver `getBackground`).
+function drawStaticBackground(ctx: CanvasRenderingContext2D, p: P): void {
 	ctx.fillStyle = p.goalsBg;
 	ctx.fillRect(0, ROW_GOALS * CELL, WIDTH, CELL);
 
@@ -77,19 +75,6 @@ function drawBackground(
 		WIDTH,
 		(ROW_RIVER_BOT - ROW_RIVER_TOP + 1) * CELL,
 	);
-	ctx.strokeStyle = p.riverWave;
-	ctx.lineWidth = 2;
-	const drift = (clockMs / 60) % 40;
-	for (let row = ROW_RIVER_TOP; row <= ROW_RIVER_BOT; row++) {
-		const y = row * CELL + CELL / 2 + (row % 2 ? 6 : -6);
-		ctx.beginPath();
-		for (let x = -40 + drift; x < WIDTH; x += 40) {
-			ctx.moveTo(x, y);
-			ctx.quadraticCurveTo(x + 10, y - 5, x + 20, y);
-			ctx.quadraticCurveTo(x + 30, y + 5, x + 40, y);
-		}
-		ctx.stroke();
-	}
 
 	// Franjas seguras (mitad y salida).
 	for (const row of SAFE_ROWS) {
@@ -118,14 +103,50 @@ function drawBackground(
 		ctx.stroke();
 	}
 	ctx.setLineDash(NO_DASH);
+
+	drawMouthSlots(ctx, p);
+}
+
+// Ondas del río, que se desplazan despacio (única parte del fondo que se mueve).
+function drawWaves(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	clockMs: number,
+): void {
+	ctx.strokeStyle = p.riverWave;
+	ctx.lineWidth = 2;
+	const drift = (clockMs / 60) % 40;
+	for (let row = ROW_RIVER_TOP; row <= ROW_RIVER_BOT; row++) {
+		const y = row * CELL + CELL / 2 + (row % 2 ? 6 : -6);
+		ctx.beginPath();
+		for (let x = -40 + drift; x < WIDTH; x += 40) {
+			ctx.moveTo(x, y);
+			ctx.quadraticCurveTo(x + 10, y - 5, x + 20, y);
+			ctx.quadraticCurveTo(x + 30, y + 5, x + 40, y);
+		}
+		ctx.stroke();
+	}
+}
+
+// Un fondo por paleta (las paletas son objetos estáticos): cambiar de skin solo
+// cambia la clave, no hay que invalidar nada y no se retiene memoria de más.
+const backgroundCache = new WeakMap<P, HTMLCanvasElement>();
+
+function getBackground(p: P): HTMLCanvasElement {
+	let bg = backgroundCache.get(p);
+	if (!bg) {
+		bg = document.createElement("canvas");
+		bg.width = WIDTH;
+		bg.height = HEIGHT;
+		const bctx = bg.getContext("2d");
+		if (bctx) drawStaticBackground(bctx, p);
+		backgroundCache.set(p, bg);
+	}
+	return bg;
 }
 
 // ── Bocas destino ─────────────────────────────────────────────────────────────
-function drawMouths(
-	ctx: CanvasRenderingContext2D,
-	p: P,
-	mouths: boolean[],
-): void {
+function drawMouthSlots(ctx: CanvasRenderingContext2D, p: P): void {
 	// Arbustos entre las bocas; las bocas se hunden en la parte baja de la fila.
 	ctx.fillStyle = p.goalsBush;
 	ctx.fillRect(0, ROW_GOALS * CELL, WIDTH, CELL);
@@ -140,7 +161,22 @@ function drawMouths(
 		ctx.strokeStyle = p.mouthBorder;
 		ctx.lineWidth = 2;
 		ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
-		if (mouths[i]) drawFrogShape(ctx, p, x + w / 2, y + h / 2, 0.8, 0, 0);
+	}
+}
+
+// Ranas ya aparcadas en sus bocas (lo único dinámico de la fila de destino).
+function drawMouthFrogs(
+	ctx: CanvasRenderingContext2D,
+	p: P,
+	mouths: boolean[],
+): void {
+	for (let i = 0; i < MOUTH_COUNT; i++) {
+		if (!mouths[i]) continue;
+		const x = MOUTH_STARTS[i] * CELL;
+		const w = MOUTH_WIDTH * CELL;
+		const y = ROW_GOALS * CELL + 19;
+		const h = CELL - 19;
+		drawFrogShape(ctx, p, x + w / 2, y + h / 2, 0.8, 0, 0);
 	}
 }
 
@@ -436,9 +472,10 @@ export function drawScene(
 ): void {
 	ctx.shadowBlur = 0;
 	ctx.globalAlpha = 1;
-	drawBackground(ctx, p, scene.clockMs);
+	ctx.drawImage(getBackground(p), 0, 0);
+	drawWaves(ctx, p, scene.clockMs);
 	for (const lane of scene.lanes) drawLane(ctx, p, lane, scene.clockMs);
-	drawMouths(ctx, p, scene.mouths);
+	drawMouthFrogs(ctx, p, scene.mouths);
 	drawFrog(ctx, p, scene.frog);
 	drawHud(ctx, p, scene);
 }
