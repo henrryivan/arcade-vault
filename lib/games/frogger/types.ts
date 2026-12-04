@@ -1,3 +1,5 @@
+import type { Frog, Lane } from "./entities";
+
 // Contrato público del motor de Frogger (SPEC 13).
 
 export type FroggerSnapshot = {
@@ -19,4 +21,17 @@ export type FroggerGame = {
 	restart(): void; // nueva partida: 3 vidas, score 0, nivel 1
 	stop(): void; // detiene la simulación y suelta las teclas (FIN, modal abierto)
 	destroy(): void; // cancela rAF y quita todos los listeners
+};
+
+// Foto del estado que consume el dibujo (render.ts); el motor la rellena cada frame.
+export type FroggerScene = {
+	lanes: Lane[];
+	frog: Frog;
+	mouths: boolean[]; // 5 bocas; true = ocupada por una rana
+	score: number;
+	lives: number;
+	level: number;
+	remainingMs: number;
+	roundMs: number;
+	clockMs: number;
 };
