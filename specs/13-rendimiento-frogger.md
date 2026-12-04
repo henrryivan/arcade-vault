@@ -137,15 +137,17 @@ Los pasos 2–4 no se midieron por separado. El FPS mínimo sigue siendo bajo (�
 
 El baseline midió neón con y sin `.crt-screen::after`/`::before` y no hubo diferencia (mediana de 25 FPS en ambos casos; `draw` p95 de 1,3 vs 1,4 ms). El coste no es medible, así que `app/globals.css` queda sin cambios y `mix-blend-mode: multiply` se conserva en los 6 juegos. Limitación: tras los pasos 2–6 el entorno headless ya llega a 100 FPS, un techo que no permite volver a distinguir un coste pequeño del overlay; si en el navegador real del usuario el FPS sigue por debajo de 58 con el overlay encendido, conviene repetir esta comparación allí.
 
-### Resultado (se rellena al terminar el paso 9)
+### Resultado (tras el paso 9)
 
-Misma tabla, mismo procedimiento y mismo entorno que el baseline.
+Mismo procedimiento y entorno que el baseline (producción con `NEXT_PUBLIC_PERF=1`, 62 s con la rana quieta, Chromium de Playwright). Medido el 2026-12-04.
 
-| Skin    | Frames      | FPS mediana | FPS mín | `draw` p95 (ms) | `update` p95 (ms) |
-| ------- | ----------- | ----------- | ------- | --------------- | ----------------- |
-| Clásico | _pendiente_ | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
-| Neón    | _pendiente_ | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
-| Retro   | _pendiente_ | _pendiente_ | _pend._ | _pendiente_     | _pendiente_       |
+| Skin    | Frames | FPS mediana (antes → ahora) | FPS mín (antes → ahora) | `draw` p95 ms (antes → ahora) | `update` p95 ms |
+| ------- | ------ | --------------------------- | ----------------------- | ----------------------------- | --------------- |
+| Clásico | 4290   | 50,25 → **100**             | 11,1 → 10               | 1,2 → 0,9                     | 0,1             |
+| Neón    | 4270   | 25 → **100**                | 4,76 → 8,34             | 1,3 → 0,9                     | 0,1             |
+| Retro   | 4365   | 33,33 → **100**             | 5,27 → 9,1              | 1,2 → 0,7                     | 0,1             |
+
+Sobre el FPS mínimo (8–10 en la ventana de 60 s): viene de los primeros frames tras cargar la página (hidratación y construcción de las cachés de sprites), que entran en la ventana. Con la página ya asentada (8 s tras la carga) se midieron 30 s de `requestAnimationFrame` en neón: 2986 frames a 10 ms de mediana, p99 de 10,2 ms, peor frame de 20,3 ms (3 frames de 20 ms, es decir 50 FPS) y ninguno por encima de 33 ms. El criterio "FPS mínimo ≥ 55" no se cumple de forma estricta en este entorno (peor frame estacionario = 50 FPS, un vsync perdido a 100 Hz); queda por confirmar en el navegador real del usuario.
 
 ## Criterios de aceptación
 
