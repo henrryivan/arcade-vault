@@ -1372,6 +1372,77 @@ a {
 	padding: 12px;
 	font-size: 9px;
 }
+.social .btn {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+.social .btn small {
+	display: block;
+	margin-top: 4px;
+	font-size: 7px;
+	letter-spacing: 0.14em;
+	color: var(--ink-faint);
+}
+.auth-msg {
+	margin: 0 0 10px;
+	padding: 10px 12px;
+	font-family: var(--mono);
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--ink);
+	background: rgba(0, 255, 136, 0.06);
+	border: 1px solid rgba(0, 255, 136, 0.35);
+	border-left-width: 3px;
+}
+.auth-msg.err {
+	background: rgba(255, 0, 110, 0.08);
+	border-color: rgba(255, 0, 110, 0.45);
+}
+.auth-hint {
+	font-family: var(--mono);
+	font-size: 11px;
+	color: var(--ink-faint);
+	line-height: 1.4;
+}
+.auth-forgot {
+	margin-top: 12px;
+	text-align: center;
+	font-family: var(--mono);
+	font-size: 12px;
+}
+.auth-forgot a {
+	color: var(--ink-dim);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.auth-forgot a:hover,
+.auth-forgot a:focus-visible {
+	color: var(--cyan);
+}
+.auth-notice {
+	margin: 18px 0 14px;
+	text-align: center;
+}
+.auth-notice h3 {
+	margin: 0 0 12px;
+	font-family: var(--pixel);
+	font-size: 13px;
+	letter-spacing: 0.12em;
+}
+.auth-notice p {
+	margin: 0 0 8px;
+	font-family: var(--mono);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--ink-dim);
+	overflow-wrap: anywhere;
+}
+.auth-notice strong {
+	color: var(--ink);
+}
 
 /* ===== salón ===== */
 .av-hall {
