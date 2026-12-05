@@ -1,6 +1,6 @@
 # SPEC 14 — Autenticación real con email y contraseña
 
-> **Status:** Borrador
+> **Status:** Aprobado
 > **Depends on:** SPEC 04 (clientes Supabase y `proxy.ts`), SPEC 01 (pantalla `/auth`), SPEC 06 (reglas del nombre de jugador)
 > **Date:** 2026-12-05
 > **Objective:** Sustituir la sesión mock de `localStorage` por Supabase Auth real con registro, inicio y cierre de sesión por email y contraseña, confirmación de correo y recuperación de contraseña, manteniendo el modo invitado y sin tocar las puntuaciones.
