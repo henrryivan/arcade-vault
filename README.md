@@ -32,7 +32,7 @@ El formulario de contacto (`/about`) envía correos con [Resend](https://resend.
 
 ## Supabase
 
-La infraestructura de Supabase (clientes `@supabase/ssr`, `proxy.ts` y carpeta `supabase/`) está lista, con las tablas `games` y `scores` para el leaderboard (SPEC 06); todavía no hay Auth real. Añade a `.env.local`:
+La infraestructura de Supabase (clientes `@supabase/ssr`, `proxy.ts` y carpeta `supabase/`) está lista, con las tablas `games` y `scores` para el leaderboard (SPEC 06); el Auth con email y contraseña está descrito más abajo (SPEC 14). Añade a `.env.local`:
 
 | Variable                               | Descripción                                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

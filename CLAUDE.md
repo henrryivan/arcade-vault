@@ -6,7 +6,7 @@ Este archivo da orientación a Claude Code (claude.ai/code) para trabajar con el
 
 Arcade Vault: una plataforma para jugar online y competir por la puntuación más alta. La interfaz y los specs están en español. El desarrollo sigue Spec Driven Design (ver [Flujo de specs](#flujo-de-specs)).
 
-Estado actual: cinco juegos reales jugables (Asteroides, Tetris, Arkanoid, Snake y Frogger; `GAME_REGISTRY` en `lib/games/registry.ts` es la fuente de verdad, y `references/implemented-games.md` lista los implementados) con tres skins por juego (clásico, neón, retro), mando táctil para móvil, medidor de rendimiento (`?perf=1`), catálogo y leaderboard en Supabase, una landing, una página About con formulario de contacto (Resend) y un Salón de la Fama. **El Auth todavía no es real**: la sesión es un mock en el cliente (`lib/session.tsx`, nombre en `localStorage`, página `/auth`). Todos los juegos mock se eliminaron (SPEC 10): cada juego del catálogo es real.
+Estado actual: cinco juegos reales jugables (Asteroides, Tetris, Arkanoid, Snake y Frogger; `GAME_REGISTRY` en `lib/games/registry.ts` es la fuente de verdad, y `references/implemented-games.md` lista los implementados) con tres skins por juego (clásico, neón, retro), mando táctil para móvil, medidor de rendimiento (`?perf=1`), catálogo y leaderboard en Supabase, una landing, una página About con formulario de contacto (Resend) y un Salón de la Fama. **Auth real con email y contraseña** (SPEC 14, Supabase Auth: registro con confirmación de correo, login, logout y recuperación de contraseña; el nombre del jugador vive en `user_metadata.name`). `lib/session.tsx` lee la sesión de Supabase (`useSession()` da `{ user: { id, name, email } | null, signOut }`; invitado = sin sesión). Las puntuaciones todavía no se vinculan al usuario ni hay OAuth (SPEC 15). Todos los juegos mock se eliminaron (SPEC 10): cada juego del catálogo es real.
 
 ## Advertencia sobre la versión de Next.js
 
@@ -32,7 +32,7 @@ No hay tests automatizados. Supabase CLI v3 (`supabase/config.jsonc`, no `config
 
 ### Rutas (`app/`)
 
-`/` inicio · `/juegos` catálogo · `/juegos/[id]` ficha del juego · `/juegos/[id]/jugar` reproductor · `/salon` Salón de la Fama · `/about` (+ `actions.ts`, formulario de contacto con Server Action y Resend) · `/auth` (mock). Los componentes de página viven en `components/` (`home`, `library`, `game-card`, `hall-of-fame`, `game-player`, `skin-selector`, `touch-controls`, `leaderboard`, `auth-form`, `about`, `nav`, `footer`, `empty-catalog`, `empty-scores`); los canvas de cada juego, en `components/games/`.
+`/` inicio · `/juegos` catálogo · `/juegos/[id]` ficha del juego · `/juegos/[id]/jugar` reproductor · `/salon` Salón de la Fama · `/about` (+ `actions.ts`, formulario de contacto con Server Action y Resend) · `/auth` (login y registro) · `/auth/confirm` (Route Handler de los enlaces de los correos: `code` o `token_hash`) · `/auth/recuperar` · `/auth/restablecer`. Los componentes de página viven en `components/` (`home`, `library`, `game-card`, `hall-of-fame`, `game-player`, `skin-selector`, `touch-controls`, `leaderboard`, `auth-form`, `auth-header`, `recover-form`, `reset-password-form`, `about`, `nav`, `footer`, `empty-catalog`, `empty-scores`); los canvas de cada juego, en `components/games/`.
 
 ### Capa de datos (Supabase)
 
@@ -52,7 +52,7 @@ No hay tests automatizados. Supabase CLI v3 (`supabase/config.jsonc`, no `config
 
 ## Flujo de specs
 
-Los specs viven en `specs/NN-slug.md` (en español; estado `Borrador` → `Aprobado` → `Implementado`, en el campo `**Status:**` o `**Estado:**`; solo el humano aprueba). Hechos hasta ahora: 01 pantallas visuales, 02 home + `/juegos`, 03 About + Resend, 04 infraestructura Supabase, 05 Asteroides, 06 leaderboard + tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake, 10 eliminar juegos mock, 11 controles táctiles y reproductor móvil, 12 apariencia del gamepad MK-II, 13 rendimiento de Frogger. Los borradores de `game-jam` viven en `specs/game-jam/<id>/`: Frogger (`01-frogger-core.md`) ya está implementado sin renumerar; Cúpula sigue en `Borrador`. `specs/.spec-config.yml`: `AutoCreateBranch: true`, `AutoCommitSteps: false`. El trabajo se hace en ramas `spec-NN-slug` y se integra por PR.
+Los specs viven en `specs/NN-slug.md` (en español; estado `Borrador` → `Aprobado` → `Implementado`, en el campo `**Status:**` o `**Estado:**`; solo el humano aprueba). Hechos hasta ahora: 01 pantallas visuales, 02 home + `/juegos`, 03 About + Resend, 04 infraestructura Supabase, 05 Asteroides, 06 leaderboard + tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake, 10 eliminar juegos mock, 11 controles táctiles y reproductor móvil, 12 apariencia del gamepad MK-II, 13 rendimiento de Frogger, 14 Auth con email y sesión real. Los borradores de `game-jam` viven en `specs/game-jam/<id>/`: Frogger (`01-frogger-core.md`) ya está implementado sin renumerar; Cúpula sigue en `Borrador`. `specs/.spec-config.yml`: `AutoCreateBranch: true`, `AutoCommitSteps: false`. El trabajo se hace en ramas `spec-NN-slug` y se integra por PR.
 
 ## Skills
 
