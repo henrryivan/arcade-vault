@@ -6,7 +6,7 @@ Este archivo da orientación a Claude Code (claude.ai/code) para trabajar con el
 
 Arcade Vault: una plataforma para jugar online y competir por la puntuación más alta. La interfaz y los specs están en español. El desarrollo sigue Spec Driven Design (ver [Flujo de specs](#flujo-de-specs)).
 
-Estado actual: Juegos reales jugables como Asteroides, Tetris, Arkanoid, Snake y más (busca references\implemented-games.md cuando necesites revisar cuales juegos están implementados y como implementar uno nuevo) con catálogo y leaderboard en Supabase, una landing, una página About con formulario de contacto (Resend) y un Salón de la Fama. **El Auth todavía no es real**: la sesión es un mock en el cliente (`lib/session.tsx`, nombre en `localStorage`, página `/auth`). Todos los juegos mock se eliminaron (SPEC 10): cada juego del catálogo es real.
+Estado actual: cinco juegos reales jugables (Asteroides, Tetris, Arkanoid, Snake y Frogger; `GAME_REGISTRY` en `lib/games/registry.ts` es la fuente de verdad, y `references/implemented-games.md` lista los implementados) con tres skins por juego (clásico, neón, retro), mando táctil para móvil, medidor de rendimiento (`?perf=1`), catálogo y leaderboard en Supabase, una landing, una página About con formulario de contacto (Resend) y un Salón de la Fama. **El Auth todavía no es real**: la sesión es un mock en el cliente (`lib/session.tsx`, nombre en `localStorage`, página `/auth`). Todos los juegos mock se eliminaron (SPEC 10): cada juego del catálogo es real.
 
 ## Advertencia sobre la versión de Next.js
 
@@ -32,7 +32,7 @@ No hay tests automatizados. Supabase CLI v3 (`supabase/config.jsonc`, no `config
 
 ### Rutas (`app/`)
 
-`/` inicio · `/juegos` catálogo · `/juegos/[id]` ficha del juego · `/juegos/[id]/jugar` reproductor · `/salon` Salón de la Fama · `/about` (+ `actions.ts`, formulario de contacto con Server Action y Resend) · `/auth` (mock). Los componentes de página viven en `components/` (`home`, `library`, `hall-of-fame`, `game-player`, `leaderboard`, `auth-form`, `about`, `nav`, `footer`, `empty-catalog`, `empty-scores`).
+`/` inicio · `/juegos` catálogo · `/juegos/[id]` ficha del juego · `/juegos/[id]/jugar` reproductor · `/salon` Salón de la Fama · `/about` (+ `actions.ts`, formulario de contacto con Server Action y Resend) · `/auth` (mock). Los componentes de página viven en `components/` (`home`, `library`, `game-card`, `hall-of-fame`, `game-player`, `skin-selector`, `touch-controls`, `leaderboard`, `auth-form`, `about`, `nav`, `footer`, `empty-catalog`, `empty-scores`); los canvas de cada juego, en `components/games/`.
 
 ### Capa de datos (Supabase)
 
@@ -45,12 +45,14 @@ No hay tests automatizados. Supabase CLI v3 (`supabase/config.jsonc`, no `config
 ### Motores de juego
 
 - Cada juego es independiente: `lib/games/<id>/{types,entities,engine}.ts` (motor TS puro que expone `createXGame(canvas, callbacks)`, con todo el estado dentro de la factory, todos los listeners eliminados en `destroy()` y `onGameOver` emitido una sola vez) más un componente canvas `components/games/<id>-canvas.tsx`. Los assets van en `public/games/<id>/`.
-- `lib/games/registry.ts` (`GAME_REGISTRY`) asocia el id del juego con `{ Canvas, stat }`, donde `stat` es la tercera estadística del HUD (`lives` | `lines` | `fruits`). `components/game-player.tsx` es genérico: busca el juego en el registro y gestiona el HUD, la pausa, el fin de partida y el modal de nombre para la puntuación. Los componentes canvas implementan `GameCanvasProps` / `GameHandle` (`pause/resume/restart/stop`).
-- Para añadir un juego: fila de seed en `games` mediante una nueva migración, motor + canvas, estilo de portada en `globals.css` y una entrada en `GAME_REGISTRY`. Los originales de referencia están en `references/started-games/` y las plantillas de diseño en `references/templates/` (no lintear, formatear ni editar `references/`).
+- `lib/games/registry.ts` (`GAME_REGISTRY`) asocia el id del juego con `{ Canvas, stat, skins?, swatches?, touch }`: `stat` es la tercera estadística del HUD (`lives` | `lines` | `fruits`), `skins`/`swatches` activan el selector de skins y `touch` define el mando virtual (qué botones usa el juego y qué tecla dispara cada uno). `components/game-player.tsx` es genérico: busca el juego en el registro y gestiona el HUD, la pausa, el fin de partida y el modal de nombre para la puntuación. Los componentes canvas implementan `GameCanvasProps` (incluye `skin?`) / `GameHandle` (`pause/resume/restart/stop`, `setSkin?`).
+- Módulos compartidos en `lib/games/`: `skins.ts` + `use-skin.ts` (skins `classic|neon|retro`; cada juego define sus colores en `lib/games/<id>/skins.ts`, con `<ID>_SWATCHES` para el selector, que es un `<select>`), `touch.ts` (tipos `TouchLayout`/`TouchBinding`; el mando de `components/touch-controls.tsx` emite teclas, así que los motores no cambian) y `perf.ts` (medidor de frame time).
+- Para añadir un juego: fila de seed en `games` mediante una nueva migración, motor + canvas, `skins.ts` con swatches, estilo de portada en `globals.css`, una entrada en `GAME_REGISTRY` (con su `touch`) y una fila en `references/implemented-games.md`.
+- `references/` (no lintear, formatear ni editar, salvo `game-suggestions.md` y `implemented-games.md`): `started-games/` (originales a portar), `templates/` (diseño base), `gamepad-assets/` (diseño del mando MK-II, SPEC 12), `source-assets/`, `implemented-games.md` y `game-suggestions.md`.
 
 ## Flujo de specs
 
-Los specs viven en `specs/NN-slug.md` (en español; estado `Borrador` → `Aprobado` → `Implementado`; solo el humano aprueba). Hechos hasta ahora: 01 pantallas visuales, 02 home + `/juegos`, 03 About + Resend, 04 infraestructura Supabase, 05 Asteroides, 06 leaderboard + tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake, 10 eliminar juegos mock, 11 controles táctiles y reproductor móvil. `specs/.spec-config.yml`: `AutoCreateBranch: true`, `AutoCommitSteps: false`. El trabajo se hace en ramas `spec-NN-slug` y se integra por PR.
+Los specs viven en `specs/NN-slug.md` (en español; estado `Borrador` → `Aprobado` → `Implementado`, en el campo `**Status:**` o `**Estado:**`; solo el humano aprueba). Hechos hasta ahora: 01 pantallas visuales, 02 home + `/juegos`, 03 About + Resend, 04 infraestructura Supabase, 05 Asteroides, 06 leaderboard + tabla `games`, 07 Tetris, 08 Arkanoid, 09 Snake, 10 eliminar juegos mock, 11 controles táctiles y reproductor móvil, 12 apariencia del gamepad MK-II, 13 rendimiento de Frogger. Los borradores de `game-jam` viven en `specs/game-jam/<id>/`: Frogger (`01-frogger-core.md`) ya está implementado sin renumerar; Cúpula sigue en `Borrador`. `specs/.spec-config.yml`: `AutoCreateBranch: true`, `AutoCommitSteps: false`. El trabajo se hace en ramas `spec-NN-slug` y se integra por PR.
 
 ## Skills
 
@@ -64,11 +66,13 @@ Las skills del proyecto están en `.claude/skills/` (`.agents/skills/` replica `
 
 ## Agentes
 
-- `game-planner` (`.claude/agents/game-planner.md`): decide qué juego encaja a continuación. Mantiene memoria de proyecto en `.claude/agent-memory/game-planner/` y el TO DO de sugerencias en `references/game-suggestions.md` (única excepción a "no editar `references/`"). No escribe código ni specs.
-- `game-jam` (`.claude/agents/game-jam.md`): recibe un tema, inventa un juego original y escribe ≥2 specs completos en `Borrador` en `specs/game-jam/<game-id>/` (`01-juego-<id>.md` base + ampliaciones), siguiendo el formato de los specs 07–09 y un checklist anti-errores. Memoria en `.claude/agent-memory/game-jam/`. Esos specs son borradores fuera de la numeración global: tras aprobarlos se mueven a `specs/NN-…`. No escribe código.
-- `skin-designer` (`.claude/agents/skin-designer.md`): exige un juego objetivo (id de `GAME_REGISTRY`; nunca lo elige él) y comprueba que tenga ≥3 skins (clásico por defecto, neón y retro) con selector visual en el reproductor y buen contraste en modo oscuro; si faltan, los implementa en código. Memoria en `.claude/agent-memory/skin-designer/`.
-- `mobile-porter` (`.claude/agents/mobile-porter.md`): exige un juego objetivo (id de `GAME_REGISTRY`; nunca lo elige él) y revisa que se vea y se juegue bien en móvil (mando táctil `touch`, HUD compacto, retrato y horizontal) sin cambiar el escritorio, tomando `specs/11-controles-tactiles-movil.md` como referencia; si falta algo, lo implementa en código. Verificación solo estática (sin navegador). Memoria en `.claude/agent-memory/mobile-porter/`.
-- `game-performance-booster` (`.claude/agents/game-performance-booster.md`): exige un juego objetivo (id de `GAME_REGISTRY`; nunca lo elige él), audita su rendimiento con la checklist del SPEC 13 (`shadowBlur` por entidad, fondo y HUD repintados, contexto con alfa, asignaciones por frame), mide con `lib/games/perf.ts` (`?perf=1`, build de producción con `NEXT_PUBLIC_PERF=1`, Playwright) y aplica cachés (fondo, sprites con glow horneado, HUD) sin cambiar aspecto ni jugabilidad. Sin commits. Memoria en `.claude/agent-memory/game-performance-booster/`.
+Definiciones en `.claude/agents/<nombre>.md` (léelas para el detalle); cada uno guarda su memoria en `.claude/agent-memory/<nombre>/`. Los que reciben un juego exigen un id de `GAME_REGISTRY` y nunca lo eligen ellos.
+
+- `game-planner` (`.claude/agents/game-planner.md`): decide qué juego añadir a continuación y mantiene `references/game-suggestions.md`. No escribe código ni specs.
+- `game-jam` (`.claude/agents/game-jam.md`): a partir de un tema inventa un juego original y escribe ≥2 specs en `Borrador` en `specs/game-jam/<id>/`. No escribe código.
+- `skin-designer` (`.claude/agents/skin-designer.md`): asegura que un juego tenga 3 skins (clásico, neón, retro) con selector en el reproductor.
+- `mobile-porter` (`.claude/agents/mobile-porter.md`): asegura que un juego se vea y se juegue bien en móvil (mando táctil, HUD compacto) sin cambiar el escritorio.
+- `game-performance-booster` (`.claude/agents/game-performance-booster.md`): mide y optimiza el rendimiento de un juego (checklist del SPEC 13) sin cambiar aspecto ni jugabilidad.
 
 ## Hooks
 
