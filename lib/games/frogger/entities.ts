@@ -282,18 +282,24 @@ export function startJump(frog: Frog, direction: Direction): boolean {
 }
 
 // Posición visual (en celdas) durante el salto, con arco hacia arriba.
-export function frogRenderPosition(frog: Frog): {
-	col: number;
-	row: number;
-	lift: number;
-} {
-	if (!frog.animating) return { col: frog.col, row: frog.row, lift: 0 };
+export type FrogRenderPosition = { col: number; row: number; lift: number };
+
+// `out` permite reutilizar el objeto en el bucle de dibujo (sin asignar por frame).
+export function frogRenderPosition(
+	frog: Frog,
+	out: FrogRenderPosition = { col: 0, row: 0, lift: 0 },
+): FrogRenderPosition {
+	if (!frog.animating) {
+		out.col = frog.col;
+		out.row = frog.row;
+		out.lift = 0;
+		return out;
+	}
 	const t = Math.min(1, frog.animT / JUMP_MS);
-	return {
-		col: frog.fromCol + (frog.targetCol - frog.fromCol) * t,
-		row: frog.fromRow + (frog.targetRow - frog.fromRow) * t,
-		lift: Math.sin(t * Math.PI),
-	};
+	out.col = frog.fromCol + (frog.targetCol - frog.fromCol) * t;
+	out.row = frog.fromRow + (frog.targetRow - frog.fromRow) * t;
+	out.lift = Math.sin(t * Math.PI);
+	return out;
 }
 
 // ── Colisiones y soporte ──────────────────────────────────────────────────────

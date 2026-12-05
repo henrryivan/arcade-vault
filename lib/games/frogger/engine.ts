@@ -27,9 +27,15 @@ import {
 	type Lane,
 } from "./entities";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
+import { createFrameMeter } from "@/lib/games/perf";
 import { drawScene } from "./render";
 import { FROGGER_SKINS } from "./skins";
-import type { FroggerCallbacks, FroggerGame, FroggerSnapshot } from "./types";
+import type {
+	FroggerCallbacks,
+	FroggerGame,
+	FroggerScene,
+	FroggerSnapshot,
+} from "./types";
 
 type Status = "running" | "paused" | "stopped";
 
@@ -62,7 +68,8 @@ export function createFroggerGame(
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 
-	const context = canvas.getContext("2d");
+	// Opaco: el fondo cubre las 14 filas completas, así que no hace falta canal alfa.
+	const context = canvas.getContext("2d", { alpha: false });
 	if (!context) {
 		// Sin contexto 2D no hay juego; devolvemos una instancia inerte.
 		const noop = () => {};
@@ -95,6 +102,8 @@ export function createFroggerGame(
 	let rafId: number | null = null;
 	let lastTime: number | null = null;
 	let destroyed = false;
+	// Medidor de frame time (SPEC 13): null salvo con ?perf=1.
+	const meter = createFrameMeter("frogger");
 
 	let lastEmitted: FroggerSnapshot | null = null;
 
@@ -246,22 +255,29 @@ export function createFroggerGame(
 	}
 
 	// ── Dibujo ──────────────────────────────────────────────────────────────────
+	// Un solo objeto de escena, reescrito en cada frame (sin asignar por frame).
+	const scene: FroggerScene = {
+		lanes,
+		frog,
+		mouths,
+		score,
+		lives,
+		level,
+		remainingMs,
+		roundMs: roundTimeMs(level),
+		clockMs,
+	};
+
 	function draw() {
-		drawScene(
-			ctx,
-			{
-				lanes,
-				frog,
-				mouths,
-				score,
-				lives,
-				level,
-				remainingMs,
-				roundMs: roundTimeMs(level),
-				clockMs,
-			},
-			palette,
-		);
+		scene.lanes = lanes;
+		scene.mouths = mouths;
+		scene.score = score;
+		scene.lives = lives;
+		scene.level = level;
+		scene.remainingMs = remainingMs;
+		scene.roundMs = roundTimeMs(level);
+		scene.clockMs = clockMs;
+		drawScene(ctx, scene, palette);
 	}
 
 	// ── Input ───────────────────────────────────────────────────────────────────
@@ -298,11 +314,16 @@ export function createFroggerGame(
 		// dt limitado a 50 ms: una pestaña en segundo plano no provoca saltos.
 		const dt = lastTime === null ? 0 : Math.min(ts - lastTime, 50);
 		lastTime = ts;
+		meter?.beginFrame(ts);
+		const t0 = meter ? performance.now() : 0;
 		update(dt);
+		const t1 = meter ? performance.now() : 0;
+		meter?.markUpdate(t1 - t0);
 
 		if (gameOverSent) return; // finish() ya notificó, dibujó y emitió onGameOver
 		notify();
 		draw();
+		meter?.markDraw(meter ? performance.now() - t1 : 0);
 		rafId = requestAnimationFrame(loop);
 	}
 
@@ -341,6 +362,7 @@ export function createFroggerGame(
 		status = "stopped";
 		pendingDir = null;
 		cancelLoop();
+		meter?.destroy();
 		window.removeEventListener("keydown", onKeyDown);
 	}
 
