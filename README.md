@@ -86,41 +86,12 @@ Auth real con email y contraseña (Supabase Auth). La configuración vive en el 
 - _Site URL_: `http://localhost:3000` en desarrollo; la URL de producción cuando exista.
 - _Redirect URLs_: `http://localhost:3000/**` y `https://<tu-dominio>/**`.
 
-**Authentication → Email Templates** (textos en español; el enlace usa `token_hash` para el flujo con `@supabase/ssr`)
+**Plantillas de correo: no se editan.** Con el SMTP por defecto de Supabase no se pueden editar (el panel pide «Set up custom SMTP»). Los correos salen con las plantillas por defecto, en inglés, y su enlace vuelve a `/auth/confirm` con un `code` (flujo PKCE), que la ruta intercambia por la sesión.
 
-- _Confirm signup_ → enlace: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
-- _Reset password_ → enlace: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
-
-Ejemplo de cuerpo de «Confirm signup»:
-
-```html
-<h2>Confirma tu cuenta de Arcade Vault</h2>
-<p>Pulsa el enlace para activar tu cuenta y entrar al Vault:</p>
-<p>
-	<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
-		>Confirmar mi correo</a
-	>
-</p>
-```
-
-Ejemplo de cuerpo de «Reset password»:
-
-```html
-<h2>Restablece tu contraseña</h2>
-<p>
-	Pulsa el enlace para elegir una contraseña nueva. Si no lo pediste, ignora
-	este correo.
-</p>
-<p>
-	<a
-		href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery"
-		>Cambiar mi contraseña</a
-	>
-</p>
-```
-
-- El SMTP por defecto de Supabase admite muy pocos correos por hora: suficiente para desarrollo; para producción hará falta SMTP propio (spec futuro).
-- Las plantillas no tienen variable de entorno: si cambias de dominio, actualiza _Site URL_ y _Redirect URLs_.
+- El enlace debe abrirse **en el mismo navegador** donde se hizo el registro o se pidió la recuperación; en otro, el intercambio falla y se muestra un aviso.
+- `/auth/confirm` también acepta `token_hash` + `type` (`verifyOtp`), listo para cuando haya SMTP propio y se editen las plantillas con `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (alta) o `type=recovery`.
+- El SMTP por defecto admite muy pocos correos por hora: suficiente para desarrollo; para producción hará falta SMTP propio (spec futuro).
+- Si cambias de dominio, actualiza _Site URL_ y _Redirect URLs_.
 
 ## Commands
 

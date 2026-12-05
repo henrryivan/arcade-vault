@@ -19,7 +19,7 @@ La petición original (registro + login + autenticación, con OAuth, vínculo co
 **Dentro:**
 
 - **Registro** (`CREAR CUENTA`): nombre de jugador, correo y contraseña. El nombre se guarda en `user_metadata.name` (se pasa en `signUp({ options: { data: { name } } })`), normalizado en MAYÚSCULAS y validado con las reglas del jugador de `lib/scores.ts` (3 a 20 caracteres, A-Z 0-9 espacio `_` `-`). Contraseña de 8 caracteres como mínimo.
-- **Confirmación de correo obligatoria:** tras registrarse no hay sesión hasta pulsar el enlace del correo. La UI muestra un estado «REVISA TU CORREO» con opción de reenviar el enlace. El enlace llega a la ruta `app/auth/confirm/route.ts`, que valida el `token_hash` (`verifyOtp`) y redirige.
+- **Confirmación de correo obligatoria:** tras registrarse no hay sesión hasta pulsar el enlace del correo. La UI muestra un estado «REVISA TU CORREO» con opción de reenviar el enlace. El enlace (plantilla por defecto de Supabase, `{{ .ConfirmationURL }}`) vuelve a la ruta `app/auth/confirm/route.ts` con un `code` (flujo PKCE), que se intercambia por la sesión (`exchangeCodeForSession`) y redirige. La ruta acepta también `token_hash` + `type` (`verifyOtp`) por si en el futuro se editan las plantillas con SMTP propio.
 - **Inicio de sesión** con correo y contraseña. Errores en español y sin revelar si un correo existe (credenciales inválidas, correo sin confirmar con opción de reenviar, demasiados intentos).
 - **Cierre de sesión** desde el nav.
 - **Recuperación de contraseña:** pantalla `/auth/recuperar` (pide el correo y siempre responde el mismo mensaje genérico) y pantalla `/auth/restablecer` (nueva contraseña, solo accesible con la sesión de recuperación que crea el enlace del correo).
@@ -27,7 +27,7 @@ La petición original (registro + login + autenticación, con OAuth, vínculo co
 - **Invitado = sin sesión.** El botón «JUGAR COMO INVITADO» solo navega a `/`; el invitado sigue poniendo su nombre en el modal de cada partida, como ahora.
 - **`/auth` con sesión activa** redirige a `/`.
 - Los botones GOOGLE y GITHUB de `/auth` se mantienen visibles pero **deshabilitados** con la etiqueta «PRÓXIMAMENTE» hasta el SPEC 15.
-- Configuración del proyecto Supabase (manual, en el panel): _Confirm email_ activado, longitud mínima de contraseña 8, _Site URL_ y _Redirect URLs_ (`http://localhost:3000/**` y la URL de producción), y plantillas de correo «Confirm signup» y «Reset password» apuntando a `/auth/confirm?token_hash={{ .TokenHash }}&type=...` (flujo con `@supabase/ssr`). Los textos de las plantillas se dejan en español.
+- Configuración del proyecto Supabase (manual, en el panel): _Confirm email_ activado, longitud mínima de contraseña 8, _Site URL_ y _Redirect URLs_ (`http://localhost:3000/**` y la URL de producción),. Las plantillas de correo **no se editan**: con el SMTP por defecto Supabase no lo permite, así que los correos salen con las plantillas por defecto (en inglés). Traducirlas queda para el spec de SMTP propio.
 - **Diseño visual con `/frontend-design`** para las pantallas nuevas, reutilizando las clases de `auth-card`, `field`, `btn` y los tokens de `app/globals.css`.
 
 | Elemento                                                       | Cambio                                                                                     |
@@ -35,7 +35,7 @@ La petición original (registro + login + autenticación, con OAuth, vínculo co
 | `lib/session.tsx`                                              | Sesión real de Supabase; `User = { id, name, email }`; sin `signIn` ni `localStorage`      |
 | `components/auth-form.tsx`                                     | Formulario real (nombre, correo, contraseña), estados de error y «revisa tu correo»        |
 | `app/auth/page.tsx`                                            | Redirige a `/` con sesión; sin cambios de ruta                                             |
-| `app/auth/confirm/route.ts`                                    | Nuevo: Route Handler que verifica `token_hash` y redirige                                  |
+| `app/auth/confirm/route.ts`                                    | Nuevo: Route Handler que intercambia `code` (o verifica `token_hash`) y redirige           |
 | `app/auth/recuperar/page.tsx`, `app/auth/restablecer/page.tsx` | Nuevos, con sus componentes en `components/`                                               |
 | `lib/auth.ts`                                                  | Nuevo: validación (`validatePlayerName`, `validatePassword`), mapeo de errores de Supabase |
 | `components/nav.tsx`                                           | Con sesión: nombre del usuario y acción «Salir» (hoy pulsar el nombre cierra la sesión)    |
@@ -92,7 +92,8 @@ Rutas nuevas y su comportamiento:
 
 ```text
 /auth                  login y registro (pestañas existentes) + estado «revisa tu correo»
-/auth/confirm          GET ?token_hash&type&next  → verifyOtp → 303 a next (signup: "/", recovery: "/auth/restablecer")
+/auth/confirm          GET ?code&next  → exchangeCodeForSession → 303 a next (alta: "/", recuperación: next=/auth/restablecer)
+                       GET ?token_hash&type&next  → verifyOtp → 303 a next (variante para plantillas editadas)
                        token inválido o caducado → 303 a /auth?error=enlace_invalido
 /auth/recuperar        formulario de correo → resetPasswordForEmail(redirectTo origin/auth/confirm?next=/auth/restablecer)
 /auth/restablecer      formulario de nueva contraseña → updateUser({ password }); sin sesión de recuperación → /auth/recuperar
@@ -104,9 +105,9 @@ El parámetro `next` solo admite rutas internas que empiecen por `/` y no por `/
 
 Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de Route Handlers, `redirect`, `useSearchParams` con `cacheComponents` (límite de `Suspense`) y `proxy`, como exige `AGENTS.md`. Consultar la guía vigente de Supabase Auth con `@supabase/ssr` (MCP `search_docs`). Para el diseño de las pantallas nuevas, invocar `/frontend-design`. Cada paso termina con `npx tsc --noEmit` y `npm run lint` sin errores, y con el sitio funcional.
 
-1. **Configuración de Supabase (manual, documentada).** Activar _Confirm email_, mínimo de contraseña 8, _Site URL_ y _Redirect URLs_, y editar las plantillas «Confirm signup» y «Reset password» para usar `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup|recovery`. Anotar la configuración final en `README.md`. Comprobar con el MCP (`get_advisors`) que no hay avisos de seguridad nuevos.
+1. **Configuración de Supabase (manual, documentada).** Activar _Confirm email_, mínimo de contraseña 8, _Site URL_ y _Redirect URLs_. No se editan las plantillas (requieren SMTP propio). Anotar la configuración final en `README.md`. Comprobar con el MCP (`get_advisors`) que no hay avisos de seguridad nuevos.
 2. **Helpers** `lib/auth.ts`: `validatePlayerName` (reutiliza `normalizeInitials`/`isValidInitials` de `lib/scores.ts`), `validatePassword` y `mapAuthError`, con los mensajes en español en un único lugar.
-3. **Route Handler** `app/auth/confirm/route.ts` con el cliente de servidor: `verifyOtp({ token_hash, type })`, validación de `next`, redirecciones 303. Verificar con un `token_hash` inválido que redirige a `/auth?error=enlace_invalido` sin lanzar excepción.
+3. **Route Handler** `app/auth/confirm/route.ts` con el cliente de servidor: `exchangeCodeForSession(code)` (y `verifyOtp({ token_hash, type })` si llegan esos parámetros), validación de `next`, redirecciones 303. Verificar con un `code` inválido que redirige a `/auth?error=enlace_invalido` sin lanzar excepción.
 4. **Sesión real** en `lib/session.tsx`: `getUser()` al montar y suscripción a `onAuthStateChange` con el cliente de navegador; limpiar `av_user`; `signOut` con `supabase.auth.signOut()`. Mantener el primer render con `user = null` para no romper la hidratación. Adaptar `components/nav.tsx` y `components/game-player.tsx` al nuevo tipo.
 5. **`/auth`: registro, login y estados.** Reescribir `components/auth-form.tsx`: pestaña de registro con nombre, correo y contraseña (`signUp` con `emailRedirectTo` = `${origin}/auth/confirm`), pestaña de login (`signInWithPassword`), estado «REVISA TU CORREO» con reenvío (`resend`) y enfriamiento visible de 60 s, errores mapeados, botones OAuth deshabilitados, redirección a `/` con sesión. Mostrar el aviso de `?error=enlace_invalido`.
 6. **Recuperación.** Crear `/auth/recuperar` y `/auth/restablecer` y enlazar «¿Olvidaste tu contraseña?» desde la pestaña de login. Tras restablecer, redirigir a `/` con la sesión iniciada y un mensaje de éxito.
@@ -144,7 +145,8 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de Rou
 - **Sí:** todo el sitio sigue público; invitado = sin sesión. Decisión del usuario.
 - **Sí:** eliminar el mock (`signIn`, `av_user`). Mantenerlo en paralelo crearía dos fuentes de verdad para la identidad.
 - **Sí:** llamadas de Auth con el cliente de navegador (`@supabase/ssr` gestiona las cookies) y `onAuthStateChange` para sincronizar la UI; el servidor solo interviene en `/auth/confirm`. Evita Server Actions que habría que refrescar manualmente en el cliente.
-- **Sí:** flujo `token_hash` + `verifyOtp` en un Route Handler. Es el flujo recomendado para SSR y funciona aunque el enlace se abra en otro navegador.
+- **Sí:** plantillas por defecto y flujo `code` (PKCE) con `exchangeCodeForSession` en un Route Handler. Decisión del usuario: el SMTP por defecto no permite editar plantillas. La ruta acepta también `token_hash` + `verifyOtp`, que funciona aunque el enlace se abra en otro navegador, para cuando haya SMTP propio.
+- **No:** SMTP propio con Resend para poder editar plantillas. Requiere dominio verificado; queda para un spec propio.
 - **Sí:** mensajes genéricos en login, registro y recuperación para no permitir enumerar cuentas.
 - **No:** SMTP propio con Resend en este spec. El SMTP por defecto de Supabase tiene un límite muy bajo de correos por hora; es suficiente para desarrollo y se revisa si llega a producción (ver riesgos).
 - **No:** magic link, MFA, CAPTCHA ni página de perfil. Cada uno es un dominio propio.
@@ -153,17 +155,18 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de Rou
 
 ## Riesgos
 
-| Riesgo                                                                                                          | Mitigación                                                                                                                                      |
-| --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| El SMTP por defecto de Supabase limita los correos (unos pocos por hora) y bloquea las pruebas o a los usuarios | Probar con pocos correos; mostrar el error `rate_limited` con un mensaje claro; documentar que producción requiere SMTP propio (spec posterior) |
-| Plantillas de correo sin `token_hash` rompen el flujo de confirmación                                           | Paso 1 explícito y verificación de extremo a extremo con correo real en el paso 7                                                               |
-| Redirección abierta en `/auth/confirm?next=`                                                                    | Aceptar solo rutas internas que empiecen por `/` y no por `//`; criterio de aceptación con URLs externas                                        |
-| Enumeración de cuentas por mensajes o tiempos distintos                                                         | Mensajes genéricos en login, registro y recuperación; criterios de aceptación específicos                                                       |
-| Hidratación: la sesión solo se conoce en el cliente y el nav parpadea de «Iniciar Sesión» a «nombre»            | Primer render con `user = null` (igual que el mock); estado de carga sin salto de layout; criterio de consola sin warnings                      |
-| Rutas con `useSearchParams` fallan con `cacheComponents` sin `Suspense`                                         | Leer la guía antes del paso 5 y envolver los componentes que lean `searchParams` en `<Suspense>`                                                |
-| El usuario edita su `user_metadata.name` desde el cliente con un valor no válido                                | El nombre se revalida con `validatePlayerName` antes de mostrarlo o proponerlo; nunca autoriza nada                                             |
-| Registro con un nombre inadecuado u ofensivo                                                                    | Fuera de alcance; el filtrado de contenido se aborda en un spec propio si hace falta                                                            |
-| `Site URL`/`Redirect URLs` mal configurados envían el enlace al dominio equivocado                              | Paso 1 con ambas URLs (local y producción) y verificación en el paso 7                                                                          |
+| Riesgo                                                                                                           | Mitigación                                                                                                                                          |
+| ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| El SMTP por defecto de Supabase limita los correos (unos pocos por hora) y bloquea las pruebas o a los usuarios  | Probar con pocos correos; mostrar el error `rate_limited` con un mensaje claro; documentar que producción requiere SMTP propio (spec posterior)     |
+| El flujo `code` (PKCE) exige abrir el enlace en el mismo navegador donde se pidió; en otro, falla el intercambio | Redirigir a `/auth?error=enlace_invalido` con un texto que sugiera abrirlo en el mismo navegador; se resuelve con `token_hash` al tener SMTP propio |
+| Correos con textos en inglés (plantillas por defecto)                                                            | Aceptado; la UI de `/auth` explica en español qué esperar. Se traducen con SMTP propio                                                              |
+| Redirección abierta en `/auth/confirm?next=`                                                                     | Aceptar solo rutas internas que empiecen por `/` y no por `//`; criterio de aceptación con URLs externas                                            |
+| Enumeración de cuentas por mensajes o tiempos distintos                                                          | Mensajes genéricos en login, registro y recuperación; criterios de aceptación específicos                                                           |
+| Hidratación: la sesión solo se conoce en el cliente y el nav parpadea de «Iniciar Sesión» a «nombre»             | Primer render con `user = null` (igual que el mock); estado de carga sin salto de layout; criterio de consola sin warnings                          |
+| Rutas con `useSearchParams` fallan con `cacheComponents` sin `Suspense`                                          | Leer la guía antes del paso 5 y envolver los componentes que lean `searchParams` en `<Suspense>`                                                    |
+| El usuario edita su `user_metadata.name` desde el cliente con un valor no válido                                 | El nombre se revalida con `validatePlayerName` antes de mostrarlo o proponerlo; nunca autoriza nada                                                 |
+| Registro con un nombre inadecuado u ofensivo                                                                     | Fuera de alcance; el filtrado de contenido se aborda en un spec propio si hace falta                                                                |
+| `Site URL`/`Redirect URLs` mal configurados envían el enlace al dominio equivocado                               | Paso 1 con ambas URLs (local y producción) y verificación en el paso 7                                                                              |
 
 ## Qué **no** está en este spec
 
