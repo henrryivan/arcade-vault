@@ -32,7 +32,7 @@ El formulario de contacto (`/about`) envía correos con [Resend](https://resend.
 
 ## Supabase
 
-La infraestructura de Supabase (clientes `@supabase/ssr`, `proxy.ts` y carpeta `supabase/`) está lista, con las tablas `games` y `scores` para el leaderboard (SPEC 06); todavía no hay Auth real. Añade a `.env.local`:
+La infraestructura de Supabase (clientes `@supabase/ssr`, `proxy.ts` y carpeta `supabase/`) está lista, con las tablas `games` y `scores` para el leaderboard (SPEC 06); el Auth con email y contraseña está descrito más abajo (SPEC 14). Añade a `.env.local`:
 
 | Variable                               | Descripción                                                                                                   |
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -70,6 +70,28 @@ npx supabase db push --remote             # aplicarlas
 - La lectura es pública (RLS). **No hay escritura directa**: las puntuaciones se guardan solo con la función `submit_score`, que valida el juego, el nombre del jugador (3 a 20 caracteres: A-Z, 0-9, espacio, `_` y `-`) y el rango `0..games.max_score`. La app la llama desde la Server Action `submitScoreAction` (`lib/actions/scores.ts`).
 - Las lecturas se cachean con tags (`games`, `scores`, `scores:<gameId>`) y la Server Action los invalida tras guardar.
 - El score lo calcula el cliente, así que es falsificable; el anti-trampas queda para un spec posterior.
+
+### Autenticación (SPEC 14)
+
+Auth real con email y contraseña (Supabase Auth). La configuración vive en el panel de Supabase (no se puede versionar con la CLI v3 de este proyecto), así que hay que aplicarla a mano una vez por proyecto. Panel: `https://supabase.com/dashboard/project/lwalpcmwgkfrsrdavqix`.
+
+**Authentication → Sign In / Providers → Email**
+
+- _Confirm email_: **activado**.
+- _Minimum password length_: **8**.
+- _Secure password change_: opcional (recomendado).
+
+**Authentication → URL Configuration**
+
+- _Site URL_: `http://localhost:3000` en desarrollo; la URL de producción cuando exista.
+- _Redirect URLs_: `http://localhost:3000/**` y `https://<tu-dominio>/**`.
+
+**Plantillas de correo: no se editan.** Con el SMTP por defecto de Supabase no se pueden editar (el panel pide «Set up custom SMTP»). Los correos salen con las plantillas por defecto, en inglés, y su enlace vuelve a `/auth/confirm` con un `code` (flujo PKCE), que la ruta intercambia por la sesión.
+
+- El enlace debe abrirse **en el mismo navegador** donde se hizo el registro o se pidió la recuperación; en otro, el intercambio falla y se muestra un aviso.
+- `/auth/confirm` también acepta `token_hash` + `type` (`verifyOtp`), listo para cuando haya SMTP propio y se editen las plantillas con `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` (alta) o `type=recovery`.
+- El SMTP por defecto admite muy pocos correos por hora: suficiente para desarrollo; para producción hará falta SMTP propio (spec futuro).
+- Si cambias de dominio, actualiza _Site URL_ y _Redirect URLs_.
 
 ## Commands
 
