@@ -1422,6 +1422,13 @@ a {
 .auth-forgot a:focus-visible {
 	color: var(--cyan);
 }
+.auth-intro {
+	margin: 18px 0 14px;
+	font-family: var(--mono);
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--ink-dim);
+}
 .auth-notice {
 	margin: 18px 0 14px;
 	text-align: center;
