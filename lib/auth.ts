@@ -89,6 +89,24 @@ export function readUserName(metadata: unknown): string | null {
 	return result.ok ? result.value : null;
 }
 
+/**
+ * Nombre para mostrar de una cuenta: `user_metadata.name` si es válido; si falta o
+ * no cumple las reglas (cuenta creada fuera del registro), se deriva del correo.
+ */
+export function displayNameFor(
+	metadata: unknown,
+	email: string | null | undefined,
+): string {
+	const fromMeta = readUserName(metadata);
+	if (fromMeta) return fromMeta;
+	const base = normalizeInitials((email ?? "").split("@")[0])
+		.replace(/[^A-Z0-9_ -]/g, "")
+		.slice(0, 20)
+		.trim();
+	const result = validatePlayerName(base);
+	return result.ok ? result.value : "PLAYER";
+}
+
 /** Acepta solo rutas internas ("/x"), no "//host" ni URLs absolutas ni "/\host". */
 export function safeNextPath(next: string | null | undefined): string {
 	if (

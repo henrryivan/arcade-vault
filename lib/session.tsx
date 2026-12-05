@@ -1,90 +1,100 @@
 "use client";
 
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useState,
+	type ReactNode,
 } from "react";
+import { displayNameFor } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/client";
 
-export type User = { name: string }; // MAYÚSCULAS, máx. 10 caracteres
+export type User = {
+	id: string; // auth.users.id (uuid)
+	name: string; // user_metadata.name, MAYÚSCULAS, 3-20 caracteres
+	email: string;
+};
 
-const STORAGE_KEY = "av_user";
+// Clave de la sesión mock anterior (SPEC 14): solo se borra, ya no se escribe.
+const LEGACY_STORAGE_KEY = "av_user";
 
 type SessionContextValue = {
-  user: User | null;
-  signIn: (user: User | null) => void;
-  signOut: () => void;
+	user: User | null; // null = invitado o sesión aún no resuelta
+	signOut: () => Promise<void>;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-function readStoredUser(): User | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (
-      parsed &&
-      typeof parsed === "object" &&
-      typeof (parsed as User).name === "string"
-    ) {
-      return { name: (parsed as User).name };
-    }
-    return null;
-  } catch {
-    // localStorage bloqueado o JSON inválido: sin sesión
-    return null;
-  }
-}
-
-function writeStoredUser(user: User | null) {
-  try {
-    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // localStorage no disponible: la sesión vive solo en memoria
-  }
+function toUser(u: SupabaseUser | null | undefined): User | null {
+	if (!u) return null;
+	return {
+		id: u.id,
+		name: displayNameFor(u.user_metadata, u.email),
+		email: u.email ?? "",
+	};
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  // Empieza en null para que el HTML del servidor y el primer render del
-  // cliente coincidan; se lee localStorage después del montaje.
-  const [user, setUser] = useState<User | null>(null);
+	// Empieza en null para que el HTML del servidor y el primer render del
+	// cliente coincidan; la sesión real se resuelve tras el montaje.
+	const [user, setUser] = useState<User | null>(null);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUser(readStoredUser());
-  }, []);
+	useEffect(() => {
+		try {
+			localStorage.removeItem(LEGACY_STORAGE_KEY);
+		} catch {
+			// localStorage bloqueado: nada que limpiar
+		}
 
-  // `null` representa al invitado: no hay sesión guardada.
-  const signIn = useCallback((next: User | null) => {
-    setUser(next);
-    writeStoredUser(next);
-  }, []);
+		const supabase = createClient();
+		let active = true;
 
-  const signOut = useCallback(() => {
-    setUser(null);
-    writeStoredUser(null);
-  }, []);
+		// getUser() valida la sesión contra el servidor (getSession() solo lee la cookie).
+		supabase.auth
+			.getUser()
+			.then(({ data }) => {
+				if (active) setUser(toUser(data.user));
+			})
+			.catch(() => {
+				if (active) setUser(null);
+			});
 
-  const value = useMemo(
-    () => ({ user, signIn, signOut }),
-    [user, signIn, signOut],
-  );
+		// Mantiene la UI sincronizada (login, logout, otras pestañas, refresco de token).
+		// El callback no hace llamadas a Supabase: solo actualiza el estado.
+		const { data: sub } = supabase.auth.onAuthStateChange(
+			(_event, session) => {
+				if (active) setUser(toUser(session?.user));
+			},
+		);
 
-  return (
-    <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
-  );
+		return () => {
+			active = false;
+			sub.subscription.unsubscribe();
+		};
+	}, []);
+
+	const signOut = useCallback(async () => {
+		await createClient().auth.signOut();
+		setUser(null);
+	}, []);
+
+	const value = useMemo(() => ({ user, signOut }), [user, signOut]);
+
+	return (
+		<SessionContext.Provider value={value}>
+			{children}
+		</SessionContext.Provider>
+	);
 }
 
 export function useSession(): SessionContextValue {
-  const ctx = useContext(SessionContext);
-  if (!ctx) {
-    throw new Error("useSession debe usarse dentro de <SessionProvider>");
-  }
-  return ctx;
+	const ctx = useContext(SessionContext);
+	if (!ctx) {
+		throw new Error("useSession debe usarse dentro de <SessionProvider>");
+	}
+	return ctx;
 }
