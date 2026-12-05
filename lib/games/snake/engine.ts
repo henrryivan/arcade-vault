@@ -9,9 +9,6 @@ import {
 	START_DIRECTION,
 	WIDTH,
 	createSnake,
-	drawBoard,
-	drawFruit,
-	drawSnake,
 	levelFor,
 	pointsPerFruit,
 	spawnFruit,
@@ -20,9 +17,17 @@ import {
 	type Fruit,
 	type Snake,
 } from "./entities";
+import {
+	createRenderCache,
+	drawBoardLayer,
+	drawFruit,
+	drawSnake,
+	type RenderCache,
+} from "./render";
 import { SNAKE_SKINS } from "./skins";
 import type { SnakeCallbacks, SnakeGame, SnakeSnapshot } from "./types";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
+import { createFrameMeter } from "@/lib/games/perf";
 
 type Status = "running" | "paused" | "stopped";
 
@@ -55,7 +60,8 @@ export function createSnakeGame(
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 
-	const context = canvas.getContext("2d");
+	// Opaco: el tablero cubre todo el canvas en cada frame.
+	const context = canvas.getContext("2d", { alpha: false });
 	if (!context) {
 		// Sin contexto 2D no hay juego; devolvemos una instancia inerte.
 		const noop = () => {};
@@ -81,6 +87,11 @@ export function createSnakeGame(
 	let accumulator = 0; // ms acumulados hacia el siguiente paso
 	let gameOverSent = false;
 	let palette = SNAKE_SKINS[initialSkin];
+	// Capas cacheadas del skin activo (tablero, brillos y frutas); se crean al dibujar.
+	let cache: RenderCache | null = null;
+	// La escena solo cambia al avanzar un paso, cambiar de skin o reiniciar: entre pasos
+	// el canvas conserva el último frame y el bucle no lo repinta.
+	let dirty = true;
 
 	let status: Status = "running";
 	let rafId: number | null = null;
@@ -89,6 +100,9 @@ export function createSnakeGame(
 	let loaded = false; // fruits.png está listo
 
 	let lastEmitted: SnakeSnapshot | null = null;
+
+	// Medidor de frame time (SPEC 13): null salvo con ?perf=1.
+	const meter = createFrameMeter("snake");
 
 	// ── Assets ──────────────────────────────────────────────────────────────────
 	const sprites = new Image();
@@ -184,15 +198,18 @@ export function createSnakeGame(
 		while (!gameOverSent && accumulator >= stepMs(level)) {
 			accumulator -= stepMs(level);
 			step();
+			dirty = true;
 		}
 	}
 
 	// ── Dibujo ──────────────────────────────────────────────────────────────────
 	function draw() {
-		drawBoard(ctx, palette);
+		dirty = false;
+		cache ??= createRenderCache(palette);
+		drawBoardLayer(ctx, cache);
 		if (!loaded) return;
-		if (fruit) drawFruit(ctx, sprites, fruit, palette);
-		drawSnake(ctx, snake, direction, palette);
+		if (fruit) drawFruit(ctx, cache, sprites, fruit);
+		drawSnake(ctx, cache, snake, direction);
 	}
 
 	// ── Input ───────────────────────────────────────────────────────────────────
@@ -240,11 +257,16 @@ export function createSnakeGame(
 		// dt limitado a 50 ms: una pestaña en segundo plano no provoca saltos.
 		const dt = lastTime === null ? 0 : Math.min(ts - lastTime, 50);
 		lastTime = ts;
+		meter?.beginFrame(ts);
+		const t0 = meter ? performance.now() : 0;
 		update(dt);
+		const t1 = meter ? performance.now() : 0;
+		meter?.markUpdate(t1 - t0);
 
 		if (gameOverSent) return; // finish() ya notificó, dibujó y emitió onGameOver
 		notify();
-		draw();
+		if (dirty) draw();
+		meter?.markDraw(meter ? performance.now() - t1 : 0);
 		rafId = requestAnimationFrame(loop);
 	}
 
@@ -283,15 +305,29 @@ export function createSnakeGame(
 	function setSkin(skin: SkinId) {
 		if (destroyed) return;
 		palette = SNAKE_SKINS[skin];
+		cache = null; // se regenera con la paleta nueva en el siguiente draw()
+		dirty = true;
 		if (status !== "running" || !loaded) draw();
 	}
+
+	// Si el navegador descarta el contenido del canvas (pérdida de contexto), se
+	// repinta al recuperarlo aunque la partida esté parada.
+	const onContextRestored = () => {
+		if (destroyed) return;
+		dirty = true;
+		if (status !== "running" || !loaded) draw();
+	};
+	canvas.addEventListener("contextrestored", onContextRestored);
 
 	function destroy() {
 		destroyed = true;
 		status = "stopped";
 		turnQueue = [];
 		cancelLoop();
+		meter?.destroy();
+		cache = null; // suelta los canvas fuera de pantalla
 		window.removeEventListener("keydown", onKeyDown);
+		canvas.removeEventListener("contextrestored", onContextRestored);
 		sprites.onload = null;
 		sprites.onerror = null;
 	}

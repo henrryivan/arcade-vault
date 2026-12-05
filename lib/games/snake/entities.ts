@@ -1,8 +1,6 @@
 // Entidades y constantes de Snake (SPEC 09). No hay proyecto de referencia: las reglas
 // las define el spec; el atlas de frutas es `references/source-assets/snake-assets/sprites.js`.
-// Sin globales ni acceso a `document`: el contexto 2D y la imagen llegan como parámetros.
-// Los colores salen de la paleta del skin activo (./skins.ts).
-import type { SnakePalette } from "./skins";
+// Sin globales ni acceso a `document`. El dibujo vive en ./render.ts.
 
 export type Direction = "up" | "down" | "left" | "right";
 
@@ -36,8 +34,6 @@ export const STEP_DECREASE_MS = 10;
 export const MIN_STEP_MS = 70;
 export const POINTS_PER_LEVEL = 10;
 export const MAX_QUEUED_TURNS = 2;
-
-const FRUIT_DRAW_SIZE = 36; // las frutas caben en 36 px dentro de la celda de 40
 
 export const DIRECTION_VECTORS: Record<Direction, { dc: number; dr: number }> =
 	{
@@ -133,132 +129,4 @@ export function spawnFruit(
 		row: Math.floor(index / COLS),
 		sprite: Math.floor(random() * FRUIT_SPRITES.length),
 	};
-}
-
-// ── Dibujo ────────────────────────────────────────────────────────────────────
-export function drawBoard(
-	ctx: CanvasRenderingContext2D,
-	palette: SnakePalette,
-): void {
-	ctx.shadowBlur = 0;
-	ctx.fillStyle = palette.bg;
-	ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-	ctx.strokeStyle = palette.grid;
-	ctx.lineWidth = 1;
-	ctx.beginPath();
-	for (let c = 1; c < COLS; c++) {
-		ctx.moveTo(c * CELL + 0.5, 0);
-		ctx.lineTo(c * CELL + 0.5, HEIGHT);
-	}
-	for (let r = 1; r < ROWS; r++) {
-		ctx.moveTo(0, r * CELL + 0.5);
-		ctx.lineTo(WIDTH, r * CELL + 0.5);
-	}
-	ctx.stroke();
-
-	// Borde del tablero: las paredes son mortales, así que se marcan.
-	ctx.strokeStyle = palette.border;
-	ctx.lineWidth = 3;
-	ctx.strokeRect(1.5, 1.5, WIDTH - 3, HEIGHT - 3);
-}
-
-function roundedRect(
-	ctx: CanvasRenderingContext2D,
-	x: number,
-	y: number,
-	w: number,
-	h: number,
-	r: number,
-): void {
-	ctx.beginPath();
-	ctx.moveTo(x + r, y);
-	ctx.arcTo(x + w, y, x + w, y + h, r);
-	ctx.arcTo(x + w, y + h, x, y + h, r);
-	ctx.arcTo(x, y + h, x, y, r);
-	ctx.arcTo(x, y, x + w, y, r);
-	ctx.closePath();
-}
-
-// Cuerpo que se apaga hacia la cola; la cabeza lleva ojos según la dirección.
-export function drawSnake(
-	ctx: CanvasRenderingContext2D,
-	snake: Snake,
-	direction: Direction,
-	palette: SnakePalette,
-): void {
-	const last = Math.max(snake.length - 1, 1);
-
-	for (let i = snake.length - 1; i >= 0; i--) {
-		const { col, row } = snake[i];
-		const x = col * CELL + 2;
-		const y = row * CELL + 2;
-		const size = CELL - 4;
-		const alpha = 1 - 0.45 * (i / last);
-
-		const color = i === 0 ? palette.head : palette.body;
-
-		ctx.globalAlpha = alpha;
-		ctx.fillStyle = color;
-		ctx.shadowColor = color;
-		ctx.shadowBlur = palette.glow;
-		roundedRect(ctx, x, y, size, size, palette.radius);
-		ctx.fill();
-		ctx.shadowBlur = 0;
-
-		if (i > 0) {
-			ctx.fillStyle = palette.bodyInner;
-			roundedRect(ctx, x + 10, y + 10, size - 20, size - 20, 3);
-			ctx.fill();
-		}
-	}
-	ctx.globalAlpha = 1;
-
-	// Ojos de la cabeza
-	const head = snake[0];
-	const cx = head.col * CELL + CELL / 2;
-	const cy = head.row * CELL + CELL / 2;
-	const { dc, dr } = DIRECTION_VECTORS[direction];
-	const eyeForward = 5;
-	const eyeSide = 7;
-	ctx.fillStyle = palette.eyes;
-	for (const side of [-1, 1]) {
-		const ex = cx + dc * eyeForward + -dr * side * eyeSide;
-		const ey = cy + dr * eyeForward + dc * side * eyeSide;
-		ctx.fillRect(ex - 2.5, ey - 2.5, 5, 5);
-	}
-}
-
-// Sprite centrado en su celda y escalado a 36 px conservando la proporción.
-export function drawFruit(
-	ctx: CanvasRenderingContext2D,
-	image: HTMLImageElement,
-	fruit: Fruit,
-	palette: SnakePalette,
-): void {
-	const sprite = FRUIT_SPRITES[fruit.sprite];
-	const scale = Math.min(
-		FRUIT_DRAW_SIZE / sprite.w,
-		FRUIT_DRAW_SIZE / sprite.h,
-	);
-	const dw = sprite.w * scale;
-	const dh = sprite.h * scale;
-	const dx = fruit.col * CELL + (CELL - dw) / 2;
-	const dy = fruit.row * CELL + (CELL - dh) / 2;
-	// Halo suave para que las frutas oscuras no se pierdan sobre el tablero.
-	ctx.save();
-	ctx.shadowColor = palette.fruitHalo;
-	ctx.shadowBlur = palette.fruitHaloBlur;
-	ctx.drawImage(
-		image,
-		sprite.x,
-		sprite.y,
-		sprite.w,
-		sprite.h,
-		dx,
-		dy,
-		dw,
-		dh,
-	);
-	ctx.restore();
 }
