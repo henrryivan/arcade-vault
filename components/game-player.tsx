@@ -58,7 +58,10 @@ export function GamePlayer({ game }: { game: Game }) {
 	const [over, setOver] = useState(false);
 	const [saved, setSaved] = useState(false);
 	// Nombre de 3 a 20 caracteres y estado del envío de la puntuación.
-	const [initials, setInitials] = useState("");
+	// Lo que el jugador ha tecleado; null = sin tocar. Con sesión, el campo arranca con el
+	// nombre de la cuenta (propuesta editable) y se guarda lo que haya escrito al final.
+	const [typed, setTyped] = useState<string | null>(null);
+	const initials = typed ?? user?.name ?? "";
 	const [saving, setSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
 	// El ref evita un segundo envío en el mismo tick, antes de que el estado deshabilite el botón.
@@ -112,7 +115,7 @@ export function GamePlayer({ game }: { game: Game }) {
 			setPaused(false);
 			setOver(false);
 			setSaved(false);
-			setInitials("");
+			setTyped(null);
 			setSaving(false);
 			setSaveError(null);
 		};
@@ -152,7 +155,7 @@ export function GamePlayer({ game }: { game: Game }) {
 		setPaused(false);
 		setOver(false);
 		setSaved(false);
-		setInitials("");
+		setTyped(null);
 		setSaveError(null);
 		gameRef.current?.restart();
 	};
@@ -332,7 +335,7 @@ export function GamePlayer({ game }: { game: Game }) {
 										value={initials}
 										onChange={(e) => {
 											// Se permite teclear espacios (sin trim), pero nunca al inicio ni dobles.
-											setInitials(
+											setTyped(
 												e.target.value
 													.replace(
 														/[^a-zA-Z0-9 _-]/g,
