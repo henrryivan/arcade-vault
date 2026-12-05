@@ -18,21 +18,15 @@ import {
 	WIDTH,
 	collideAABB,
 	createLevelBlocks,
-	drawBall,
-	drawBallFlat,
-	drawBlock,
-	drawBlockFlat,
-	drawExplosion,
-	drawExplosionFlat,
-	drawPaddle,
-	drawPaddleFlat,
 	type Ball,
 	type Block,
 	type Explosion,
 	type Paddle,
 } from "./entities";
 import { ARKANOID_SKINS } from "./skins";
+import { createArkanoidRenderer, type ArkanoidScene } from "./render";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
+import { createFrameMeter } from "@/lib/games/perf";
 import type {
 	ArkanoidCallbacks,
 	ArkanoidGame,
@@ -61,7 +55,8 @@ export function createArkanoidGame(
 	canvas.width = WIDTH;
 	canvas.height = HEIGHT;
 
-	const context = canvas.getContext("2d");
+	// Opaco: el fondo del skin cubre todo el canvas en cada frame.
+	const context = canvas.getContext("2d", { alpha: false });
 	if (!context) {
 		// Sin contexto 2D no hay juego; devolvemos una instancia inerte.
 		const noop = () => {};
@@ -103,12 +98,27 @@ export function createArkanoidGame(
 
 	let lastEmitted: ArkanoidSnapshot | null = null;
 
+	// Medidor de frame time (SPEC 13): null salvo con ?perf=1.
+	const meter = createFrameMeter("arkanoid");
+
 	// ── Assets ──────────────────────────────────────────────────────────────────
 	const sprites = new Image();
 	const bounceSound = new Audio(BOUNCE_SOUND_URL);
 	const breakSound = new Audio(BREAK_SOUND_URL);
 	// Copias de sonido en curso: se pausan con el juego y se descartan al terminar.
 	const playing = new Set<HTMLAudioElement>();
+
+	// Dibujo con cachés por skin y escena reutilizada (sin asignar por frame).
+	const renderer = createArkanoidRenderer(ctx, sprites);
+	const scene: ArkanoidScene = {
+		blocks,
+		explosions,
+		paddle,
+		ball,
+		score,
+		lives,
+		level,
+	};
 
 	function playSound(base: HTMLAudioElement) {
 		if (status !== "running" || destroyed) return;
@@ -262,8 +272,13 @@ export function createArkanoidGame(
 		}
 
 		// Explosiones
-		for (const exp of explosions) exp.elapsed += dt * 1000;
-		explosions = explosions.filter((exp) => exp.elapsed < EXPLOSION_DURATION);
+		// Compactación en el sitio: sin array nuevo por frame.
+		let alive = 0;
+		for (const exp of explosions) {
+			exp.elapsed += dt * 1000;
+			if (exp.elapsed < EXPLOSION_DURATION) explosions[alive++] = exp;
+		}
+		explosions.length = alive;
 
 		// Bola perdida
 		if (ball.y > HEIGHT) {
@@ -278,46 +293,19 @@ export function createArkanoidGame(
 	}
 
 	// ── Dibujo ──────────────────────────────────────────────────────────────────
-	// Bola en el skin activo: sprite original o vectorial.
-	function paintBall(x: number, y: number, w: number, h: number) {
-		if (palette.render === "sprites") drawBall(ctx, sprites, x, y, w, h);
-		else drawBallFlat(ctx, palette, x, y, w, h);
-	}
-
 	function draw() {
 		ctx.shadowBlur = 0;
 		ctx.fillStyle = palette.bg;
 		ctx.fillRect(0, 0, WIDTH, HEIGHT);
 		if (!loaded) return;
 
-		if (palette.render === "sprites") {
-			for (const block of blocks)
-				if (block.alive) drawBlock(ctx, sprites, block);
-			for (const exp of explosions) drawExplosion(ctx, sprites, exp);
-			drawPaddle(ctx, sprites, paddle);
-		} else {
-			for (const block of blocks)
-				if (block.alive) drawBlockFlat(ctx, palette, block);
-			for (const exp of explosions) drawExplosionFlat(ctx, palette, exp);
-			drawPaddleFlat(ctx, palette, paddle);
-		}
-		paintBall(ball.x, ball.y, ball.w, ball.h);
-
-		// HUD interno (sin brillo para que el texto quede nítido)
-		ctx.shadowBlur = 0;
-		ctx.fillStyle = palette.hudText;
-		ctx.font = "bold 18px monospace";
-		ctx.textAlign = "left";
-		ctx.textBaseline = "top";
-		ctx.fillText(`Score: ${score}`, 10, 10);
-		ctx.textAlign = "center";
-		ctx.fillText(`Nivel: ${level}`, WIDTH / 2, 10);
-		const ballSize = 16;
-		const ballSpacing = 4;
-		for (let i = 0; i < lives; i++) {
-			const bx = WIDTH - 10 - (lives - i) * (ballSize + ballSpacing);
-			paintBall(bx, 10, ballSize, ballSize);
-		}
+		// blocks/explosions se reasignan al cargar nivel: se refrescan las referencias.
+		scene.blocks = blocks;
+		scene.explosions = explosions;
+		scene.score = score;
+		scene.lives = lives;
+		scene.level = level;
+		renderer.draw(scene, palette);
 		ctx.shadowBlur = 0;
 	}
 
@@ -374,11 +362,16 @@ export function createArkanoidGame(
 		// dt limitado a 50 ms: una pestaña en segundo plano no lanza la bola a través de los bloques.
 		const dt = lastTime === null ? 0 : Math.min(ts - lastTime, 50);
 		lastTime = ts;
+		meter?.beginFrame(ts);
+		const t0 = meter ? performance.now() : 0;
 		update(dt / 1000);
+		const t1 = meter ? performance.now() : 0;
+		meter?.markUpdate(t1 - t0);
 
 		if (gameOverSent) return; // finish() ya notificó, dibujó y emitió onGameOver
 		notify();
 		draw();
+		meter?.markDraw(meter ? performance.now() - t1 : 0);
 		rafId = requestAnimationFrame(loop);
 	}
 
@@ -424,6 +417,7 @@ export function createArkanoidGame(
 	function setSkin(skin: SkinId) {
 		if (destroyed) return;
 		palette = ARKANOID_SKINS[skin];
+		renderer.reset(); // sprites y HUD se rehornean con la paleta nueva
 		if (status !== "running" || !loaded) draw();
 	}
 
@@ -432,6 +426,8 @@ export function createArkanoidGame(
 		status = "stopped";
 		cancelLoop();
 		silence();
+		meter?.destroy();
+		renderer.destroy();
 		window.removeEventListener("keydown", onKeyDown);
 		window.removeEventListener("keyup", onKeyUp);
 		canvas.removeEventListener("mousemove", onMouseMove);

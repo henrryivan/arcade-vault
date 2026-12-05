@@ -23,6 +23,7 @@ import {
 } from "./entities";
 import { TETRIS_SKINS } from "./skins";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
+import { createFrameMeter } from "@/lib/games/perf";
 import type { TetrisCallbacks, TetrisGame, TetrisSnapshot } from "./types";
 
 type Status = "running" | "paused" | "stopped";
@@ -92,6 +93,8 @@ export function createTetrisGame(
 	let rafId: number | null = null;
 	let lastTime: number | null = null;
 	let destroyed = false;
+	// Medidor de frame time (SPEC 13): null salvo con `?perf=1`.
+	const meter = createFrameMeter("tetris");
 
 	let lastEmitted: TetrisSnapshot | null = null;
 
@@ -407,6 +410,8 @@ export function createTetrisGame(
 
 		const dt = lastTime === null ? 0 : Math.min(ts - lastTime, 50);
 		lastTime = ts;
+		meter?.beginFrame(ts);
+		const t0 = meter ? performance.now() : 0;
 		dropAccum += dt;
 		if (dropAccum >= dropInterval) {
 			dropAccum = 0;
@@ -416,10 +421,13 @@ export function createTetrisGame(
 				lockPiece();
 			}
 		}
+		const t1 = meter ? performance.now() : 0;
+		meter?.markUpdate(t1 - t0);
 
 		if (finishIfOver()) return;
 		notify();
 		draw();
+		meter?.markDraw(meter ? performance.now() - t1 : 0);
 		rafId = requestAnimationFrame(loop);
 	}
 
@@ -465,6 +473,7 @@ export function createTetrisGame(
 		status = "stopped";
 		cancelLoop();
 		window.removeEventListener("keydown", onKeyDown);
+		meter?.destroy();
 	}
 
 	// Arranque

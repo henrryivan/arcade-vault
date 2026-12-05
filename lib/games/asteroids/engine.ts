@@ -15,6 +15,7 @@ import {
 } from "./entities";
 import { ASTEROIDS_SKINS } from "./skins";
 import { DEFAULT_SKIN, type SkinId } from "@/lib/games/skins";
+import { createFrameMeter } from "@/lib/games/perf";
 import type {
 	AsteroidsCallbacks,
 	AsteroidsGame,
@@ -81,6 +82,8 @@ export function createAsteroidsGame(
 	let rafId: number | null = null;
 	let lastTime: number | null = null;
 	let destroyed = false;
+	// Medidor de frame time (SPEC 13): null salvo con ?perf=1.
+	const meter = createFrameMeter("asteroids");
 
 	let lastEmitted: AsteroidsSnapshot | null = null;
 
@@ -336,7 +339,11 @@ export function createAsteroidsGame(
 		lastTime = ts;
 		simTime += dt * 1000;
 
+		meter?.beginFrame(ts);
+		const t0 = meter ? performance.now() : 0;
 		update(dt);
+		const t1 = meter ? performance.now() : 0;
+		meter?.markUpdate(t1 - t0);
 		notify();
 
 		// Al perder la última vida: se avisa una sola vez y se detiene la simulación.
@@ -350,6 +357,7 @@ export function createAsteroidsGame(
 		}
 
 		draw();
+		meter?.markDraw(meter ? performance.now() - t1 : 0);
 		if (status === "running") rafId = requestAnimationFrame(loop);
 	}
 
@@ -398,6 +406,7 @@ export function createAsteroidsGame(
 		status = "stopped";
 		cancelLoop();
 		clearKeys();
+		meter?.destroy();
 		window.removeEventListener("keydown", onKeyDown);
 		window.removeEventListener("keyup", onKeyUp);
 	}
