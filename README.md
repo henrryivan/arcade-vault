@@ -71,6 +71,57 @@ npx supabase db push --remote             # aplicarlas
 - Las lecturas se cachean con tags (`games`, `scores`, `scores:<gameId>`) y la Server Action los invalida tras guardar.
 - El score lo calcula el cliente, así que es falsificable; el anti-trampas queda para un spec posterior.
 
+### Autenticación (SPEC 14)
+
+Auth real con email y contraseña (Supabase Auth). La configuración vive en el panel de Supabase (no se puede versionar con la CLI v3 de este proyecto), así que hay que aplicarla a mano una vez por proyecto. Panel: `https://supabase.com/dashboard/project/lwalpcmwgkfrsrdavqix`.
+
+**Authentication → Sign In / Providers → Email**
+
+- _Confirm email_: **activado**.
+- _Minimum password length_: **8**.
+- _Secure password change_: opcional (recomendado).
+
+**Authentication → URL Configuration**
+
+- _Site URL_: `http://localhost:3000` en desarrollo; la URL de producción cuando exista.
+- _Redirect URLs_: `http://localhost:3000/**` y `https://<tu-dominio>/**`.
+
+**Authentication → Email Templates** (textos en español; el enlace usa `token_hash` para el flujo con `@supabase/ssr`)
+
+- _Confirm signup_ → enlace: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+- _Reset password_ → enlace: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+
+Ejemplo de cuerpo de «Confirm signup»:
+
+```html
+<h2>Confirma tu cuenta de Arcade Vault</h2>
+<p>Pulsa el enlace para activar tu cuenta y entrar al Vault:</p>
+<p>
+	<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
+		>Confirmar mi correo</a
+	>
+</p>
+```
+
+Ejemplo de cuerpo de «Reset password»:
+
+```html
+<h2>Restablece tu contraseña</h2>
+<p>
+	Pulsa el enlace para elegir una contraseña nueva. Si no lo pediste, ignora
+	este correo.
+</p>
+<p>
+	<a
+		href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery"
+		>Cambiar mi contraseña</a
+	>
+</p>
+```
+
+- El SMTP por defecto de Supabase admite muy pocos correos por hora: suficiente para desarrollo; para producción hará falta SMTP propio (spec futuro).
+- Las plantillas no tienen variable de entorno: si cambias de dominio, actualiza _Site URL_ y _Redirect URLs_.
+
 ## Commands
 
 ```bash
