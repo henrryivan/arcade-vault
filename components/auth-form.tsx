@@ -18,6 +18,19 @@ import { createClient } from "@/lib/supabase/client";
 
 const RESEND_COOLDOWN_S = 60;
 
+type OAuthProvider = "google" | "github";
+
+// Avisos por ?error= que dejan las rutas /auth/confirm y /auth/callback.
+function initialError(code: string | null): string | null {
+	if (code === "enlace_invalido") {
+		return "El enlace no es válido o ya caducó. Ábrelo en el mismo navegador donde lo pediste, o solicita uno nuevo.";
+	}
+	if (code === "oauth") {
+		return "No se pudo iniciar sesión con el proveedor. Inténtalo de nuevo o entra con tu correo.";
+	}
+	return null;
+}
+
 type Tab = "in" | "up";
 
 export function AuthForm() {
@@ -30,9 +43,7 @@ export function AuthForm() {
 	const [pass, setPass] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(
-		params.get("error") === "enlace_invalido"
-			? "El enlace no es válido o ya caducó. Ábrelo en el mismo navegador donde lo pediste, o solicita uno nuevo."
-			: null,
+		initialError(params.get("error")),
 	);
 	// Correo al que se envió el enlace de confirmación (activa la vista «revisa tu correo»).
 	const [sentTo, setSentTo] = useState<string | null>(null);
@@ -121,6 +132,27 @@ export function AuthForm() {
 		} catch {
 			fail("network");
 		} finally {
+			setBusy(false);
+		}
+	};
+
+	// Redirige al proveedor; al volver, /auth/callback crea la sesión.
+	const oauth = async (provider: OAuthProvider) => {
+		if (busy) return;
+		setError(null);
+		setBusy(true);
+		try {
+			const { error: err } = await createClient().auth.signInWithOAuth({
+				provider,
+				options: { redirectTo: `${window.location.origin}/auth/callback` },
+			});
+			if (err) {
+				setError(initialError("oauth"));
+				setBusy(false);
+			}
+			// Sin error el navegador está saliendo hacia el proveedor: `busy` se mantiene.
+		} catch {
+			fail("network");
 			setBusy(false);
 		}
 	};
@@ -334,13 +366,21 @@ export function AuthForm() {
 
 				<div className="auth-divider">O CONTINÚA CON</div>
 				<div className="social">
-					<button className="btn ghost" type="button" disabled>
+					<button
+						className="btn ghost"
+						type="button"
+						disabled={busy}
+						onClick={() => void oauth("google")}
+					>
 						◆&nbsp; GOOGLE
-						<small>PRÓXIMAMENTE</small>
 					</button>
-					<button className="btn ghost" type="button" disabled>
+					<button
+						className="btn ghost"
+						type="button"
+						disabled={busy}
+						onClick={() => void oauth("github")}
+					>
 						▣&nbsp; GITHUB
-						<small>PRÓXIMAMENTE</small>
 					</button>
 				</div>
 

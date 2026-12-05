@@ -10,7 +10,7 @@ import {
 	useState,
 	type ReactNode,
 } from "react";
-import { displayNameFor } from "@/lib/auth";
+import { deriveDisplayName } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
 
 export type User = {
@@ -33,7 +33,7 @@ function toUser(u: SupabaseUser | null | undefined): User | null {
 	if (!u) return null;
 	return {
 		id: u.id,
-		name: displayNameFor(u.user_metadata, u.email),
+		name: deriveDisplayName({ user_metadata: u.user_metadata, email: u.email }),
 		email: u.email ?? "",
 	};
 }

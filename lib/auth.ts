@@ -89,22 +89,54 @@ export function readUserName(metadata: unknown): string | null {
 	return result.ok ? result.value : null;
 }
 
-/**
- * Nombre para mostrar de una cuenta: `user_metadata.name` si es válido; si falta o
- * no cumple las reglas (cuenta creada fuera del registro), se deriva del correo.
- */
-export function displayNameFor(
-	metadata: unknown,
-	email: string | null | undefined,
-): string {
-	const fromMeta = readUserName(metadata);
-	if (fromMeta) return fromMeta;
-	const base = normalizeInitials((email ?? "").split("@")[0])
-		.replace(/[^A-Z0-9_ -]/g, "")
+/** Limpia un texto cualquiera para que cumpla (o se acerque a) las reglas del nombre de jugador. */
+function cleanName(raw: string): string {
+	return raw
+		.normalize("NFD")
+		.replace(/[\u0300-\u036f]/g, "") // acentos
+		.toUpperCase()
+		.replace(/[^A-Z0-9_-]+/g, " ") // emojis, símbolos, CJK...
+		.replace(/\s+/g, " ")
+		.trim()
 		.slice(0, 20)
 		.trim();
-	const result = validatePlayerName(base);
-	return result.ok ? result.value : "PLAYER";
+}
+
+/**
+ * Nombre de jugador propuesto para una cuenta. Siempre cumple las reglas (3-20, A-Z 0-9 espacio _ -).
+ * Orden: `user_metadata.name` válido (registro con correo) -> metadatos del proveedor OAuth
+ * (`name`, `full_name`, `user_name`, `preferred_username`) -> prefijo del correo -> "PLAYER".
+ * Si el resultado tiene menos de 3 caracteres se completa con un sufijo numérico.
+ * Es solo una propuesta: no se escribe en `user_metadata` ni autoriza nada.
+ */
+export function deriveDisplayName(user: {
+	user_metadata?: unknown;
+	email?: string | null;
+}): string {
+	const fromMeta = readUserName(user.user_metadata);
+	if (fromMeta) return fromMeta;
+
+	const meta =
+		user.user_metadata && typeof user.user_metadata === "object"
+			? (user.user_metadata as Record<string, unknown>)
+			: {};
+	const candidates = [
+		meta.name,
+		meta.full_name,
+		meta.user_name,
+		meta.preferred_username,
+		(user.email ?? "").split("@")[0],
+	];
+	for (const c of candidates) {
+		if (typeof c !== "string") continue;
+		const cleaned = cleanName(c);
+		if (cleaned.length === 0) continue;
+		const padded =
+			cleaned.length >= 3 ? cleaned : cleaned + "123".slice(0, 3 - cleaned.length);
+		const result = validatePlayerName(padded);
+		if (result.ok) return result.value;
+	}
+	return "PLAYER";
 }
 
 /** Acepta solo rutas internas ("/x"), no "//host" ni URLs absolutas ni "/\host". */

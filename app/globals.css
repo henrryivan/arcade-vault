@@ -1373,18 +1373,7 @@ a {
 	font-size: 9px;
 }
 .social .btn {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 4px;
 	min-width: 0;
-}
-.social .btn small {
-	display: block;
-	margin-top: 4px;
-	font-size: 7px;
-	letter-spacing: 0.14em;
-	color: var(--ink-faint);
 }
 .auth-msg {
 	margin: 0 0 10px;
