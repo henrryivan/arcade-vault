@@ -1,6 +1,6 @@
 # SPEC 15 — OAuth (Google y GitHub) y puntuaciones vinculadas al usuario
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 14 (sesión real de Supabase Auth), SPEC 06 (`scores` y `submit_score`)
 > **Date:** 2026-12-05
 > **Objective:** Permitir iniciar sesión con Google y GitHub y guardar en cada puntuación el `id` del usuario autenticado (`scores.user_id`) junto al nombre que el jugador escribió, proponiendo su nombre de cuenta en el modal de fin de partida.
