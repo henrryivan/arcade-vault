@@ -1,6 +1,6 @@
 # SPEC 16 — Seguridad básica (RLS, Auth y cabeceras HTTP)
 
-> **Status:** Aprobado
+> **Status:** Implementado
 > **Depends on:** SPEC 04 (infraestructura Supabase), SPEC 06 (`games`, `scores`, `game_stats`), SPEC 14 (Auth), SPEC 15 (`scores.user_id` y permisos por columna)
 > **Date:** 2026-12-05
 > **Objective:** Aplicar y verificar el checklist de `references/security/security-checklist.md`: RLS y permisos mínimos en la base de datos, endurecer los ajustes de Auth de Supabase (incluida una contraseña robusta validada con expresión regular también en la UI) y añadir cabeceras de seguridad en Next.js, dejando documentados los warnings del linter que se aceptan.
