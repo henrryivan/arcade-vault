@@ -67,13 +67,14 @@ Las skills del proyecto están en `.claude/skills/` (`.agents/skills/` replica `
 
 ## Agentes
 
-Definiciones en `.claude/agents/<nombre>.md` (léelas para el detalle); cada uno guarda su memoria en `.claude/agent-memory/<nombre>/`. Los que reciben un juego exigen un id de `GAME_REGISTRY` y nunca lo eligen ellos.
+Definiciones en `.claude/agents/<nombre>.md` (léelas para el detalle); cada uno guarda su memoria en `.claude/agent-memory/<nombre>/`. Los que reciben un juego exigen un id de `GAME_REGISTRY` y nunca lo eligen ellos (`security-auditor` y `game-planner` no reciben juego).
 
 - `game-planner` (`.claude/agents/game-planner.md`): decide qué juego añadir a continuación y mantiene `references/game-suggestions.md`. No escribe código ni specs.
 - `game-jam` (`.claude/agents/game-jam.md`): a partir de un tema inventa un juego original y escribe ≥2 specs en `Borrador` en `specs/game-jam/<id>/`. No escribe código.
 - `skin-designer` (`.claude/agents/skin-designer.md`): asegura que un juego tenga 3 skins (clásico, neón, retro) con selector en el reproductor.
 - `mobile-porter` (`.claude/agents/mobile-porter.md`): asegura que un juego se vea y se juegue bien en móvil (mando táctil, HUD compacto) sin cambiar el escritorio.
 - `game-performance-booster` (`.claude/agents/game-performance-booster.md`): mide y optimiza el rendimiento de un juego (checklist del SPEC 13) sin cambiar aspecto ni jugabilidad.
+- `security-auditor` (`.claude/agents/security-auditor.md`): audita en solo lectura la seguridad de la BD (RLS, grants, SECURITY DEFINER, advisors, Auth) y de la app (Auth, redirecciones, cabeceras, secretos), con los SPEC 14/15/16 como línea base; informa hallazgos con severidad y propone arreglos sin aplicarlos. Alcance opcional: `completa`, `bd`, `app` o `diff`.
 
 ## Hooks
 
