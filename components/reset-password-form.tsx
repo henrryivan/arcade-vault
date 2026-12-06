@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthHeader } from "@/components/auth-header";
+import { PasswordRules } from "@/components/password-rules";
 import {
 	AUTH_MESSAGES,
-	PASSWORD_MIN,
 	mapAuthError,
 	validatePassword,
 } from "@/lib/auth";
@@ -19,6 +19,8 @@ export function ResetPasswordForm() {
 	const [phase, setPhase] = useState<Phase>("checking");
 	const [pass, setPass] = useState("");
 	const [confirm, setConfirm] = useState("");
+	// Se intentó enviar con una contraseña que no cumple los requisitos.
+	const [passAttempt, setPassAttempt] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -51,8 +53,10 @@ export function ResetPasswordForm() {
 		e.preventDefault();
 		if (busy) return;
 		setError(null);
-		if (!validatePassword(pass))
+		if (!validatePassword(pass)) {
+			setPassAttempt(true);
 			return setError(AUTH_MESSAGES.weak_password);
+		}
 		if (pass !== confirm) return setError("Las contraseñas no coinciden.");
 
 		setBusy(true);
@@ -117,13 +121,26 @@ export function ResetPasswordForm() {
 								id="new-pass"
 								type="password"
 								value={pass}
-								onChange={(e) => setPass(e.target.value)}
+								onChange={(e) => {
+									const next = e.target.value;
+									setPass(next);
+									// Quita el aviso de contraseña débil en cuanto deja de serlo.
+									if (
+										error === AUTH_MESSAGES.weak_password &&
+										validatePassword(next)
+									)
+										setError(null);
+								}}
 								placeholder="••••••••"
+								aria-invalid={passAttempt && !validatePassword(pass)}
+								aria-describedby="new-pass-rules"
 								autoComplete="new-password"
 							/>
-							<span className="auth-hint">
-								Mínimo {PASSWORD_MIN} caracteres.
-							</span>
+							<PasswordRules
+								id="new-pass-rules"
+								value={pass}
+								attempted={passAttempt}
+							/>
 						</div>
 						<div className="field">
 							<label htmlFor="new-pass2">
