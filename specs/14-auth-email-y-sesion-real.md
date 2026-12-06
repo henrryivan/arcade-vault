@@ -150,7 +150,7 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` las guías de Rou
 - **Sí:** mensajes genéricos en login, registro y recuperación para no permitir enumerar cuentas.
 - **No:** SMTP propio con Resend en este spec. El SMTP por defecto de Supabase tiene un límite muy bajo de correos por hora; es suficiente para desarrollo y se revisa si llega a producción (ver riesgos).
 - **No:** magic link, MFA, CAPTCHA ni página de perfil. Cada uno es un dominio propio.
-- **No:** proteger rutas con `proxy.ts`. El proxy sigue solo refrescando la sesión.
+- **No:** proteger rutas con `proxy.ts`. El proxy sigue solo refrescando la sesión. _Revisado el 2026-12-05 por petición del usuario tras la implementación: el proxy también redirige a `/` a quien ya tiene sesión y pide `/auth` o `/auth/recuperar`, para no mostrar un instante el formulario; el resto de rutas sigue público._
 - **No:** usar `user_metadata` para autorizar. Es editable por el usuario; la autorización futura se basa en `auth.uid()`.
 
 ## Riesgos

@@ -28,7 +28,7 @@ No hay tests automatizados. Supabase CLI v3 (`supabase/config.jsonc`, no `config
 - Solo App Router (`app/`). El layout raíz usa el helper tipado globalmente `LayoutProps<"/">` (sin import) y carga las fuentes Geist con `next/font/google`.
 - `next.config.ts` activa `cacheComponents`, `partialPrefetching` y `experimental.agentFeedback`. Con `cacheComponents`, el acceso a datos dinámicos o sin caché tiene reglas distintas a las de versiones anteriores de Next.js: consulta la documentación antes de obtener datos en componentes.
 - Tailwind CSS v4 se conecta mediante Turbopack con un loader personalizado en `turbopack.rules` (`@tailwindcss/turbopack`) en `next.config.ts`, no con PostCSS. Los estilos son `@import "tailwindcss"` más tokens `@theme inline` en `app/globals.css`, que también contiene el sistema visual retro arcade/CRT (colores neón `cyan|magenta|yellow|green`, `.crt-screen`, estilos de portada por juego). Reutiliza esos tokens y clases antes de añadir otros nuevos.
-- `proxy.ts` (el reemplazo de middleware en Next 16) solo refresca la sesión de Supabase en cada petición; no protege rutas.
+- `proxy.ts` (el reemplazo de middleware en Next 16) refresca la sesión de Supabase en cada petición y redirige a `/` a quien ya tiene sesión y pide `/auth` o `/auth/recuperar` (`GUEST_ONLY_PATHS` en `lib/supabase/proxy.ts`); no protege ninguna otra ruta (`/auth/confirm`, `/auth/callback` y `/auth/restablecer` quedan fuera a propósito).
 
 ### Rutas (`app/`)
 

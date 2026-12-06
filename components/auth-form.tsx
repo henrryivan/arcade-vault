@@ -186,6 +186,9 @@ export function AuthForm() {
 
 	const header = <AuthHeader />;
 
+	// Con sesión no se pinta el formulario (el proxy ya redirige en carga dura).
+	if (session) return null;
+
 	if (sentTo) {
 		return (
 			<div className="av-auth-wrap fade-in">
