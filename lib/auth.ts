@@ -3,6 +3,39 @@ import { isValidInitials, normalizeInitials } from "@/lib/scores";
 /** Longitud mínima de la contraseña (debe coincidir con la configuración de Supabase Auth). */
 export const PASSWORD_MIN = 8;
 
+/**
+ * Mínimo 8 caracteres con minúscula, mayúscula, dígito y símbolo. La clase de símbolos replica la de
+ * Supabase (`lower_upper_letters_digits_symbols`); no usar `[^A-Za-z0-9]`, que aceptaría espacios o
+ * acentos que el servidor puede rechazar.
+ */
+export const PASSWORD_REGEX =
+	/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\[\]{};':"\\|<>?,./`~]).{8,}$/;
+
+/** Requisitos individuales para la lista de la interfaz (misma fuente de verdad que la regex). */
+export const PASSWORD_RULES = [
+	{
+		id: "length",
+		label: `Mínimo ${PASSWORD_MIN} caracteres`,
+		test: (p: string) => p.length >= PASSWORD_MIN,
+	},
+	{
+		id: "lower",
+		label: "Una minúscula",
+		test: (p: string) => /[a-z]/.test(p),
+	},
+	{
+		id: "upper",
+		label: "Una mayúscula",
+		test: (p: string) => /[A-Z]/.test(p),
+	},
+	{ id: "digit", label: "Un número", test: (p: string) => /\d/.test(p) },
+	{
+		id: "symbol",
+		label: "Un símbolo",
+		test: (p: string) => /[!@#$%^&*()_+\-=\[\]{};':"\\|<>?,./`~]/.test(p),
+	},
+] as const;
+
 export type AuthErrorCode =
 	| "invalid_credentials"
 	| "email_not_confirmed"
@@ -18,7 +51,7 @@ export const AUTH_MESSAGES: Record<AuthErrorCode, string> = {
 	email_not_confirmed: "Tu correo aún no está confirmado. Revisa tu bandeja.",
 	email_taken_or_invalid:
 		"No se pudo crear la cuenta con esos datos. Revisa el correo o prueba a iniciar sesión.",
-	weak_password: `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres.`,
+	weak_password: `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres, con una minúscula, una mayúscula, un número y un símbolo.`,
 	rate_limited:
 		"Demasiados intentos. Espera un momento e inténtalo de nuevo.",
 	network: "Sin conexión con el servidor. Inténtalo de nuevo.",
@@ -37,7 +70,7 @@ export function validatePlayerName(
 }
 
 export function validatePassword(raw: string): boolean {
-	return typeof raw === "string" && raw.length >= PASSWORD_MIN;
+	return typeof raw === "string" && PASSWORD_REGEX.test(raw);
 }
 
 /** Validación ligera de formato; la comprobación real la hace Supabase. */
@@ -132,7 +165,9 @@ export function deriveDisplayName(user: {
 		const cleaned = cleanName(c);
 		if (cleaned.length === 0) continue;
 		const padded =
-			cleaned.length >= 3 ? cleaned : cleaned + "123".slice(0, 3 - cleaned.length);
+			cleaned.length >= 3
+				? cleaned
+				: cleaned + "123".slice(0, 3 - cleaned.length);
 		const result = validatePlayerName(padded);
 		if (result.ok) return result.value;
 	}

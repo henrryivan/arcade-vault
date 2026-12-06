@@ -127,6 +127,27 @@ Notas:
 - Si el mismo correo existe con contraseña y con Google/GitHub, Supabase vincula las identidades solo cuando el proveedor entrega el correo verificado.
 - GitHub puede no devolver el correo si el usuario lo tiene privado; la app no depende de él para el nombre (se deriva de `user_name`).
 
+## Seguridad (SPEC 16)
+
+Aplica el checklist de `references/security/security-checklist.md`.
+
+**En el repositorio**
+
+- `supabase/migrations/20261205235755_security_hardening.sql` (idempotente): RLS activo en `games` y `scores` (solo política `SELECT` pública), sin `INSERT/UPDATE/DELETE/TRUNCATE` para `anon`/`authenticated` (las puntuaciones solo entran por `submit_score`), `game_stats` de solo lectura con `security_invoker`, y `rls_auto_enable()` sin `EXECUTE` (es la función de un event trigger, no una API).
+- `next.config.ts` añade `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` y `Referrer-Policy: strict-origin-when-cross-origin`. Quedan fuera CSP, HSTS y Permissions-Policy.
+- Contraseñas: `PASSWORD_REGEX` y `PASSWORD_RULES` en `lib/auth.ts` (8+ caracteres con minúscula, mayúscula, número y símbolo). El registro y el restablecimiento no envían a Supabase una contraseña que no cumple; el inicio de sesión no aplica la regla (cuentas antiguas más débiles).
+
+**Pasos manuales en el panel de Supabase** (reflejados en `supabase/config.jsonc`)
+
+1. _Authentication → Sign In / Providers → Email_: longitud mínima **8** y _Password Requirements_ «minúsculas, mayúsculas, dígitos y símbolos» (`password_requirements: "lower_upper_letters_digits_symbols"`). Verificado por API: el servidor rechaza 7 caracteres y contraseñas sin símbolo, mayúscula o minúscula con `weak_password`.
+2. _Authentication → Rate Limits_: límite de sign-ups/sign-ins por IP revisado, se mantiene en **30** (`rate_limit.sign_in_sign_ups`).
+3. _Leaked password protection_ (HaveIBeenPwned): ver la excepción de abajo.
+
+**Warnings del linter aceptados** (`get_advisors`, security)
+
+- `anon_security_definer_function_executable` y `authenticated_security_definer_function_executable` sobre `public.submit_score`: es una RPC pública por diseño (los invitados puntúan) y valida internamente el juego, el nombre (3-20, A-Z 0-9 espacio `_` `-`) y la puntuación. Sin rate limit ni anti-trampas: fuera de alcance, requieren su propio spec.
+- `auth_leaked_password_protection`: **excepción** mientras el plan de Supabase no incluya la protección (solo planes de pago). Si se activa, el warning desaparece sin cambios de código.
+
 ## Commands
 
 ```bash

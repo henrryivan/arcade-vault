@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import {
 	AUTH_MESSAGES,
-	PASSWORD_MIN,
 	mapAuthError,
 	validateEmail,
 	validatePassword,
@@ -13,6 +12,7 @@ import {
 	type AuthErrorCode,
 } from "@/lib/auth";
 import { AuthHeader } from "@/components/auth-header";
+import { PasswordRules } from "@/components/password-rules";
 import { useSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/client";
 
@@ -41,6 +41,8 @@ export function AuthForm() {
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
 	const [pass, setPass] = useState("");
+	// Se intentó enviar el registro con una contraseña que no cumple los requisitos.
+	const [passAttempt, setPassAttempt] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(
 		initialError(params.get("error")),
@@ -67,6 +69,7 @@ export function AuthForm() {
 	const switchTab = (next: Tab) => {
 		setTab(next);
 		setError(null);
+		setPassAttempt(false);
 		setUnconfirmed(false);
 	};
 
@@ -88,7 +91,10 @@ export function AuthForm() {
 					"El nombre debe tener de 3 a 20 caracteres: letras sin acento, números, espacio, _ o -.",
 				);
 			}
-			if (!validatePassword(pass)) return fail("weak_password");
+			if (!validatePassword(pass)) {
+				setPassAttempt(true);
+				return fail("weak_password");
+			}
 
 			setBusy(true);
 			try {
@@ -293,8 +299,21 @@ export function AuthForm() {
 							id="auth-pass"
 							type="password"
 							value={pass}
-							onChange={(e) => setPass(e.target.value)}
+							onChange={(e) => {
+								const next = e.target.value;
+								setPass(next);
+								// Quita el aviso de contraseña débil en cuanto deja de serlo.
+								if (
+									error === AUTH_MESSAGES.weak_password &&
+									validatePassword(next)
+								)
+									setError(null);
+							}}
 							placeholder="••••••••"
+							aria-invalid={
+								tab === "up" && passAttempt && !validatePassword(pass)
+							}
+							aria-describedby={tab === "up" ? "auth-pass-rules" : undefined}
 							autoComplete={
 								tab === "in"
 									? "current-password"
@@ -302,9 +321,11 @@ export function AuthForm() {
 							}
 						/>
 						{tab === "up" && (
-							<span className="auth-hint">
-								Mínimo {PASSWORD_MIN} caracteres.
-							</span>
+							<PasswordRules
+								id="auth-pass-rules"
+								value={pass}
+								attempted={passAttempt}
+							/>
 						)}
 					</div>
 
