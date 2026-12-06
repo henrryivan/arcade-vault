@@ -32,7 +32,7 @@ No hay tests automatizados. Supabase CLI v3 (`supabase/config.jsonc`, no `config
 
 ### Rutas (`app/`)
 
-`/` inicio · `/juegos` catálogo · `/juegos/[id]` ficha del juego · `/juegos/[id]/jugar` reproductor · `/salon` Salón de la Fama · `/about` (+ `actions.ts`, formulario de contacto con Server Action y Resend) · `/auth` (login y registro) · `/auth/confirm` (Route Handler de los enlaces de los correos: `code` o `token_hash`) · `/auth/callback` (Route Handler del retorno de OAuth) · `/auth/recuperar` · `/auth/restablecer`. Los componentes de página viven en `components/` (`home`, `library`, `game-card`, `hall-of-fame`, `game-player`, `skin-selector`, `touch-controls`, `leaderboard`, `auth-form`, `auth-header`, `recover-form`, `reset-password-form`, `about`, `nav`, `footer`, `empty-catalog`, `empty-scores`); los canvas de cada juego, en `components/games/`.
+`/` inicio · `/juegos` catálogo · `/juegos/[id]` ficha del juego · `/juegos/[id]/jugar` reproductor · `/salon` Salón de la Fama · `/about` (+ `actions.ts`, formulario de contacto con Server Action y Resend) · `/auth` (login y registro) · `/auth/confirm` (Route Handler de los enlaces de los correos: `code` o `token_hash`) · `/auth/callback` (Route Handler del retorno de OAuth) · `/auth/recuperar` · `/auth/restablecer`. Los componentes de página viven en `components/` (`home`, `library`, `game-card`, `hall-of-fame`, `game-player`, `skin-selector`, `touch-controls`, `leaderboard`, `auth-form`, `auth-header`, `recover-form`, `reset-password-form`, `user-avatar`, `about`, `nav`, `footer`, `empty-catalog`, `empty-scores`); los canvas de cada juego, en `components/games/`.
 
 ### Capa de datos (Supabase)
 

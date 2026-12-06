@@ -18,6 +18,7 @@ El SPEC 14 deja Auth real con email y contraseña, pero las puntuaciones siguen 
 - **Migración** que añade `scores.user_id uuid null references auth.users(id) on delete set null` (índice por `user_id`), y reemplaza `submit_score` para guardar `auth.uid()` en esa columna. La firma de la función **no cambia**, por lo que `lib/actions/scores.ts` no necesita parámetros nuevos.
 - **Privacidad de `user_id`:** la lectura pública de `scores` no debe exponer los UUID de los usuarios. Se revoca `select` sobre `user_id` a `anon` y `authenticated` (concesión por columnas para el resto) y se comprueba que `lib/db/scores.ts`, la vista `game_stats` y el Salón de la Fama siguen funcionando.
 - **Modal «FIN DEL JUEGO»** (`components/game-player.tsx`): con sesión, el campo de nombre arranca con el nombre del usuario (`user_metadata.name` validado o el derivado de OAuth); el jugador puede editarlo y lo que escriba es lo que se guarda en `initials`, tal cual lo normaliza `normalizeInitials`. Sin sesión (invitado), el modal funciona como hoy y `user_id` queda `null`.
+- **Avatar en el navbar** _(ampliación posterior a la implementación, petición del usuario, 2026-12-06)_: a la izquierda del nombre de usuario, antes de «Salir», un círculo de 34 px con la foto de la cuenta (`avatar_url` o `picture` de `user_metadata`, que dejan Google y GitHub; solo URLs `https`) o, si no hay foto o no carga, las **iniciales** del nombre (primera letra de las dos primeras palabras, o las dos primeras letras) sobre un degradado oscuro magenta→cian con anillo cian, coherente con el navbar neón. Aparece también en el menú móvil. Es solo visual: no escribe metadatos ni autoriza nada.
 - Regenerar `lib/supabase/database.types.ts` tras la migración.
 - Configuración manual en proveedores y en Supabase (ver plan).
 
@@ -31,6 +32,11 @@ El SPEC 14 deja Auth real con email y contraseña, pero las puntuaciones siguen 
 | `components/game-player.tsx`                  | El modal propone el nombre de la cuenta y deja editarlo                       |
 | `lib/actions/scores.ts`, `lib/db/*`           | Sin cambios de contrato; solo se verifica que no leen `user_id`               |
 | `README.md`, `CLAUDE.md`                      | Documentan OAuth, `user_id` y la configuración de proveedores                 |
+| `components/user-avatar.tsx`                  | Nuevo: avatar circular (foto o iniciales) para el navbar                      |
+| `components/nav.tsx`                          | Muestra el avatar a la izquierda del nombre (escritorio y menú móvil)         |
+| `lib/session.tsx`                             | `User` añade `avatarUrl: string \| null`; el nombre usa `deriveDisplayName`   |
+| `lib/auth.ts`                                 | Añade `readAvatarUrl` (solo `https`) e `initialsOf`                           |
+| `app/globals.css`                             | Estilos `.nav-user` y `.av-avatar` con los tokens existentes                  |
 
 **Fuera de alcance (para otros specs):**
 
@@ -101,6 +107,8 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` la guía de Route
 - [ ] No hay secretos de OAuth en el repositorio, `.env.example` ni los bundles.
 - [ ] `lib/games/**` y `references/` no tienen cambios en el diff.
 - [ ] La consola no muestra errores ni warnings en `/auth`, `/auth/callback` ni en el reproductor.
+- [ ] Con sesión, el navbar muestra un avatar circular a la izquierda del nombre y antes de «Salir», en escritorio y en el menú móvil: la foto de la cuenta si existe y carga, y si no, las iniciales (p. ej. `HT` para `HENRRY TANDAYPAN`) sobre el degradado neón.
+- [ ] Una `avatar_url` que no sea `https` o que falle al cargar no rompe el navbar: se muestran las iniciales.
 
 ## Decisiones
 
@@ -114,6 +122,8 @@ Antes de empezar, leer en `node_modules/next/dist/docs/01-app` la guía de Route
 - **Sí:** solo Google y GitHub, los dos botones que ya existen en `/auth`. Decisión del usuario.
 - **No:** tabla `profiles` ni nombre único. Decisión del usuario en el SPEC 14.
 - **No:** reclamar puntuaciones anónimas pasadas. No hay forma fiable de demostrar que eran del usuario.
+- **Sí:** avatar en el navbar con foto de OAuth o iniciales, sin subida de imágenes. Decisión del usuario (2026-12-06): reutiliza lo que ya entrega el proveedor, sin Storage ni tabla `profiles`. Se usa `<img>` simple con `referrerPolicy="no-referrer"` (Google puede rechazar fotos con referrer) y no `next/image`, para no configurar dominios remotos.
+- **No:** subir o cambiar la foto desde la app, ni avatar para cuentas sin foto más allá de las iniciales. Requeriría Storage y una pantalla de perfil.
 - **No:** mostrar «mis puntuaciones» aquí. Requiere decidir cómo exponer los datos del usuario y tiene UI propia.
 
 ## Riesgos

@@ -139,6 +139,31 @@ export function deriveDisplayName(user: {
 	return "PLAYER";
 }
 
+/**
+ * URL de la foto de perfil que dejan Google (`picture`/`avatar_url`) y GitHub (`avatar_url`)
+ * en `user_metadata`. Solo se acepta https (el usuario puede editar sus metadatos).
+ */
+export function readAvatarUrl(metadata: unknown): string | null {
+	if (!metadata || typeof metadata !== "object") return null;
+	const m = metadata as Record<string, unknown>;
+	for (const raw of [m.avatar_url, m.picture]) {
+		if (typeof raw !== "string" || raw.length > 500) continue;
+		try {
+			if (new URL(raw).protocol === "https:") return raw;
+		} catch {
+			// URL inválida: se prueba la siguiente
+		}
+	}
+	return null;
+}
+
+/** Iniciales para el avatar: primera letra de las dos primeras palabras, o las dos primeras letras. */
+export function initialsOf(name: string): string {
+	const words = name.split(" ").filter(Boolean);
+	if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+	return (words[0] ?? "?").slice(0, 2).toUpperCase();
+}
+
 /** Acepta solo rutas internas ("/x"), no "//host" ni URLs absolutas ni "/\host". */
 export function safeNextPath(next: string | null | undefined): string {
 	if (

@@ -311,6 +311,45 @@ a {
 .av-nav .auth-btn {
 	margin-left: 16px;
 }
+.nav-user {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+}
+.nav-user .mono {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.av-avatar {
+	flex: none;
+	display: inline-grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	border-radius: 50%;
+	overflow: hidden;
+	font-family: var(--pixel);
+	font-size: 10px;
+	line-height: 1;
+	letter-spacing: 0.02em;
+	color: var(--cyan);
+	text-shadow: 0 0 6px rgba(0, 245, 255, 0.6);
+	background:
+		linear-gradient(135deg, rgba(255, 0, 110, 0.35), rgba(0, 245, 255, 0.18)),
+		var(--bg-2);
+	border: 1px solid rgba(0, 245, 255, 0.55);
+	box-shadow:
+		0 0 10px rgba(0, 245, 255, 0.3),
+		inset 0 0 6px rgba(255, 0, 110, 0.25);
+}
+.av-avatar img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
 .av-nav .hamburger {
 	display: none;
 }
