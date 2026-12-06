@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { UserAvatar } from "@/components/user-avatar";
 import { useSession } from "@/lib/session";
 
 export function Nav() {
@@ -69,8 +70,9 @@ export function Nav() {
 				</div>
 				{user ? (
 					<>
-						<span className="mono auth-btn" title={user.email}>
-							{user.name}
+						<span className="nav-user auth-btn" title={user.email}>
+							<UserAvatar name={user.name} avatarUrl={user.avatarUrl} />
+							<span className="mono">{user.name}</span>
 						</span>
 						<button
 							type="button"
@@ -142,10 +144,11 @@ export function Nav() {
 				{user ? (
 					<>
 						<span
-							className="mono"
+							className="nav-user"
 							style={{ color: "var(--ink-faint)" }}
 						>
-							{user.name}
+							<UserAvatar name={user.name} avatarUrl={user.avatarUrl} />
+							<span className="mono">{user.name}</span>
 						</span>
 						<button
 							type="button"

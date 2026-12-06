@@ -10,13 +10,14 @@ import {
 	useState,
 	type ReactNode,
 } from "react";
-import { displayNameFor } from "@/lib/auth";
+import { deriveDisplayName, readAvatarUrl } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
 
 export type User = {
 	id: string; // auth.users.id (uuid)
 	name: string; // user_metadata.name, MAYÚSCULAS, 3-20 caracteres
 	email: string;
+	avatarUrl: string | null; // foto del proveedor OAuth (https) o null
 };
 
 // Clave de la sesión mock anterior (SPEC 14): solo se borra, ya no se escribe.
@@ -33,8 +34,9 @@ function toUser(u: SupabaseUser | null | undefined): User | null {
 	if (!u) return null;
 	return {
 		id: u.id,
-		name: displayNameFor(u.user_metadata, u.email),
+		name: deriveDisplayName({ user_metadata: u.user_metadata, email: u.email }),
 		email: u.email ?? "",
+		avatarUrl: readAvatarUrl(u.user_metadata),
 	};
 }
 

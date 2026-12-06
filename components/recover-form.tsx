@@ -1,20 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthHeader } from "@/components/auth-header";
 import { AUTH_MESSAGES, mapAuthError, validateEmail } from "@/lib/auth";
+import { useSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/client";
 
 const COOLDOWN_S = 60;
 
 export function RecoverForm() {
+	const router = useRouter();
+	const { user: session } = useSession();
 	const [email, setEmail] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	// Correo al que se pidió el enlace; activa el mensaje de confirmación.
 	const [sentTo, setSentTo] = useState<string | null>(null);
 	const [cooldown, setCooldown] = useState(0);
+
+	// Respaldo del proxy: si la sesión aparece en el cliente, fuera de esta pantalla.
+	useEffect(() => {
+		if (session) router.replace("/");
+	}, [session, router]);
 
 	useEffect(() => {
 		if (cooldown <= 0) return;
@@ -55,6 +64,8 @@ export function RecoverForm() {
 		if (!validateEmail(mail)) return setError("Escribe un correo válido.");
 		void send(mail);
 	};
+
+	if (session) return null;
 
 	return (
 		<div className="av-auth-wrap fade-in">

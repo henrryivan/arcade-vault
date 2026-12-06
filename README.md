@@ -93,6 +93,40 @@ Auth real con email y contraseña (Supabase Auth). La configuración vive en el 
 - El SMTP por defecto admite muy pocos correos por hora: suficiente para desarrollo; para producción hará falta SMTP propio (spec futuro).
 - Si cambias de dominio, actualiza _Site URL_ y _Redirect URLs_.
 
+### OAuth con Google y GitHub (SPEC 15)
+
+Los proveedores se configuran a mano, una vez por proyecto. Los secretos (_Client Secret_) **solo** van en el panel de Supabase: nunca en el repositorio, en `.env*` ni en el código.
+
+La URL de callback que piden ambos proveedores es la de Supabase, no la de la app:
+
+```text
+https://lwalpcmwgkfrsrdavqix.supabase.co/auth/v1/callback
+```
+
+**Google** (Google Cloud Console → _APIs y servicios_ → _Credenciales_)
+
+1. Configura la _Pantalla de consentimiento de OAuth_ (tipo Externo; nombre de la app; correo de contacto). En modo _Testing_ solo entran los correos añadidos como usuarios de prueba.
+2. _Crear credenciales → ID de cliente de OAuth_ → tipo **Aplicación web**.
+3. _Orígenes autorizados de JavaScript_: `http://localhost:3000` (y la URL de producción).
+4. _URI de redireccionamiento autorizados_: la URL de callback de arriba.
+5. Copia el _Client ID_ y el _Client Secret_.
+
+**GitHub** (GitHub → _Settings_ → _Developer settings_ → _OAuth Apps_ → _New OAuth App_)
+
+1. _Homepage URL_: `http://localhost:3000` (o la de producción).
+2. _Authorization callback URL_: la URL de callback de arriba.
+3. Genera un _Client secret_ y copia el _Client ID_ y el secret.
+
+**Supabase** (panel → _Authentication_)
+
+1. _Sign In / Providers_ → **Google**: activar y pegar _Client ID_ y _Client Secret_. Repetir en **GitHub**.
+2. _URL Configuration_ → _Redirect URLs_: añadir `http://localhost:3000/auth/callback` y `https://<tu-dominio>/auth/callback` (el `/**` del SPEC 14 ya lo cubre si se mantiene).
+
+Notas:
+
+- Si el mismo correo existe con contraseña y con Google/GitHub, Supabase vincula las identidades solo cuando el proveedor entrega el correo verificado.
+- GitHub puede no devolver el correo si el usuario lo tiene privado; la app no depende de él para el nombre (se deriva de `user_name`).
+
 ## Commands
 
 ```bash
