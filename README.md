@@ -148,6 +148,15 @@ Aplica el checklist de `references/security/security-checklist.md`.
 - `anon_security_definer_function_executable` y `authenticated_security_definer_function_executable` sobre `public.submit_score`: es una RPC pública por diseño (los invitados puntúan) y valida internamente el juego, el nombre (3-20, A-Z 0-9 espacio `_` `-`) y la puntuación. Sin rate limit ni anti-trampas: fuera de alcance, requieren su propio spec.
 - `auth_leaked_password_protection`: **excepción** mientras el plan de Supabase no incluya la protección (solo planes de pago). Si se activa, el warning desaparece sin cambios de código.
 
+## Despliegue a producción (Supabase prod, sin CLI)
+
+1. En el proyecto de prod: _SQL Editor_ → pega y ejecuta `supabase/prod-bootstrap.sql` entero (idempotente). La última consulta debe devolver `games=5, scores=0, rls_ok=true, policies=2, anon_ve_user_id=false`. **Actualiza ese archivo cada vez que añadas una migración.**
+2. _Authentication → URL Configuration_: _Site URL_ = dominio final; _Redirect URLs_ = `https://<dominio>/**`.
+3. _Authentication → Sign In / Providers_: Email con _Confirm email_ activado, mínimo 8 caracteres con minúscula, mayúscula, número y símbolo; Google y GitHub con sus credenciales. En Google Cloud y en la OAuth App de GitHub añade la callback `https://<ref-prod>.supabase.co/auth/v1/callback`.
+4. SMTP propio (el de serie envía muy pocos correos por hora).
+5. Variables del hosting: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (clave `sb_publishable_...`, nunca la secret), `RESEND_API_KEY`, `RESEND_FROM_EMAIL` (dominio verificado), `CONTACT_TO_EMAIL`.
+6. Las cuentas y las puntuaciones de Dev no se migran: prod arranca con los 5 juegos y 0 puntuaciones.
+
 ## Commands
 
 ```bash
