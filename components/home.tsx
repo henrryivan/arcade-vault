@@ -290,11 +290,24 @@ export function Home({
 							✦&nbsp; CREAR CUENTA
 						</Link>
 					</div>
-					<div className="hero-scroll" aria-hidden="true">
-						<span>DESLIZA</span>
-						<span className="arrow">▼</span>
-					</div>
 				</div>
+				<button
+					type="button"
+					className="hero-scroll"
+					onClick={() =>
+						rootRef.current
+							?.querySelector(".home-section")
+							?.scrollIntoView({
+								behavior: "smooth",
+								block: "start",
+							})
+					}
+				>
+					<span>DESLIZA</span>
+					<span className="arrow" aria-hidden="true">
+						▼
+					</span>
+				</button>
 			</section>
 
 			{/* WHY */}
